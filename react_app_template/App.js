@@ -6,7 +6,7 @@ export default function App() {
     <SafeAreaView style={styles.container}>
       <Text style={styles.title}>Restaurant Journal</Text>
       <Text style={styles.subtitle}>
-        App setup is ready. Feature implementation goes in src/.
+        App setup is ready. Feature implementation goes in src/. 
       </Text>
     </SafeAreaView>
   );

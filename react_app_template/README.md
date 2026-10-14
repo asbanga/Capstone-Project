@@ -55,7 +55,7 @@ src/
 
 ## What Still Needs To Be Implemented
 
-The files under `src/` 
+The files under `src/`
 
 The API endpoints and JSON structures should follow the Restaurant Journal API Contract.
 
