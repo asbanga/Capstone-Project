@@ -1,0 +1,25 @@
+from fastapi import APIRouter, FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException
+
+app = FastAPI(title="Hot Food Near You API")
+api = APIRouter(prefix="/api/v1")
+
+@api.get("/health")
+def health():
+    return {"status": "ok"}
+
+app.include_router(api)
+
+@app.exception_handler(HTTPException)
+async def http_error(_: Request, exc: HTTPException):
+    return JSONResponse({"error": str(exc.detail)}, status_code=exc.status_code)
+
+@app.exception_handler(RequestValidationError)
+async def validation_error(_: Request, exc: RequestValidationError):
+    return JSONResponse({"error": "Invalid request"}, status_code=422)
+
+@app.exception_handler(Exception)
+async def unhandled_error(_: Request, exc: Exception):
+    return JSONResponse({"error": "Internal server error"}, status_code=500)
