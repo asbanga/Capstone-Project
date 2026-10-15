@@ -55,7 +55,10 @@
     "preset": "jest-expo",
     "setupFilesAfterEnv": [
       "<rootDir>/jest.setup.ts"
-    ]
+    ], 
+    "moduleNameMapper": {
+      "\\.css$": "<rootDir>/test/style-mock.ts"
+    }
   },
   "private": true
 }
