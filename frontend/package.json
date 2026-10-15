@@ -54,7 +54,7 @@
   "jest": {
     "preset": "jest-expo",
     "setupFilesAfterEnv": [
-      "frontend/jest-setup.ts"
+      "<rootDir>/jest.setup.ts"
     ]
   },
   "private": true
