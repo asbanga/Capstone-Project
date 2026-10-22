@@ -16,7 +16,7 @@ export default function AppTabs() {
       <NativeTabs.Trigger name="index">
         <NativeTabs.Trigger.Label>Map</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon
-          src={require('@/assets/images/tabIcons/home.png')}
+          src={require('@/assets/images/tabIcons/map.png')}
           renderingMode="template"
         />
       </NativeTabs.Trigger>
@@ -24,7 +24,15 @@ export default function AppTabs() {
       <NativeTabs.Trigger name="my-list">
         <NativeTabs.Trigger.Label>My List</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon
-          src={require('@/assets/images/tabIcons/explore.png')}
+          src={require('@/assets/images/tabIcons/open-book.png')}
+          renderingMode="template"
+        />
+      </NativeTabs.Trigger>
+
+      <NativeTabs.Trigger name="action">
+        <NativeTabs.Trigger.Label>Action</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon
+          src={require('@/assets/images/tabIcons/brain.png')}
           renderingMode="template"
         />
       </NativeTabs.Trigger>

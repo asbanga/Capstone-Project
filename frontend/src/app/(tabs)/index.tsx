@@ -17,7 +17,7 @@ import { ThemedText } from '@/components/themed-text';
 
 export default function MapScreen() {
   return (
-    <PlaceholderScreen title="Map">
+    <PlaceholderScreen title="Map Test">
       <Link href="/restaurant/sample-place-id">
         <ThemedText type="linkPrimary">Open a sample restaurant</ThemedText>
       </Link>
