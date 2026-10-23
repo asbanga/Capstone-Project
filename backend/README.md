@@ -24,3 +24,16 @@ uv add <pkg>                     # add a dependency (updates pyproject.toml and 
 ```
 
 Commit `pyproject.toml` and `uv.lock`. Never commit `.env` or `.venv/`.
+
+## Local database (Docker)
+
+Requires [Docker Desktop](https://www.docker.com/products/docker-desktop/), running.
+
+```bash
+docker compose up -d          # start Postgres 16 on localhost:5433
+uv run alembic upgrade head   # create/update tables
+docker compose stop           # stop (keeps data)
+docker compose down -v        # stop and delete this laptop's data
+```
+
+Each laptop has its own data. The schema is shared through Alembic migrations in `alembic/versions/`.
