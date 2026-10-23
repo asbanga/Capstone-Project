@@ -10,7 +10,7 @@ our backend; API endpoints and JSON shapes follow the API contract
 cd frontend
 npm ci
 cp .env.example .env   # then fill in values; never commit .env
-npx expo start
+npx expo start  # if Expo Go does not load the app, try 'npx expo start --tunnel'
 ```
 
 Open the app in Expo Go (logged in with `npx expo login` and in the Expo Go app).
