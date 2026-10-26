@@ -1,6 +1,6 @@
 # Hot Food Near You: mobile app
 
-Expo (SDK 57) + React Native app, written in TypeScript with Expo Router. It talks only to
+Expo (SDK 58) + React Native app, written in TypeScript with Expo Router. It talks only to
 our backend; API endpoints and JSON shapes follow the API contract
 (`CapstoneAPIContract.pdf` at the repo root).
 
@@ -13,7 +13,9 @@ cp .env.example .env   # then fill in values; never commit .env
 npx expo start  # if Expo Go does not load the app, try 'npx expo start --tunnel'
 ```
 
-Open the app in Expo Go (logged in with `npx expo login` and in the Expo Go app).
+Open the app in Expo Go (logged in with `npx expo login` and in the Expo Go app). Expo Go
+must be the SDK 58 version: update it from the App Store or Play Store if it asks you to.
+After pulling a dependency change, run `npm ci` again.
 Add dependencies with `npx expo install <package>`, not `npm install <package>`.
 
 ## Checks
