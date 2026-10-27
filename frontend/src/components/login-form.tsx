@@ -1,0 +1,95 @@
+// src/components/login-form.tsx
+import { useRef, useState } from 'react';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { FormError } from '@/components/form-error';
+import { PrimaryButton } from '@/components/primary-button';
+import { TextField } from '@/components/text-field';
+import { ThemedText } from '@/components/themed-text';
+import { ThemedView } from '@/components/themed-view';
+import { Spacing } from '@/constants/theme';
+
+type Props = {
+  onSubmit: (email: string, password: string) => void;
+  isLoading: boolean;
+  error: string | null;           // from the server, e.g. "Invalid email or password"
+  onCreateAccount: () => void;
+};
+
+type FieldErrors = { email?: string; password?: string };
+
+function validate(email: string, password: string): FieldErrors {
+  const errors: FieldErrors = {};
+  if (!/^\S+@\S+\.\S+$/.test(email)) errors.email = 'Enter a valid email';
+  if (!password) errors.password = 'Enter your password';
+  return errors;
+}
+
+export function LoginForm({ onSubmit, isLoading, error, onCreateAccount }: Props) {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  const passwordRef = useRef<TextInput>(null);
+
+  function handleSubmit() {
+    const trimmed = email.trim();
+    const errors = validate(trimmed, password);
+    setFieldErrors(errors);
+    if (Object.keys(errors).length === 0) onSubmit(trimmed, password);
+  }
+
+  return (
+    <ThemedView style={styles.container}>
+      <SafeAreaView style={styles.container}>
+        <KeyboardAvoidingView
+          style={styles.container}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+          <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+            <ThemedText type="subtitle">Welcome back</ThemedText>
+
+            <TextField
+              label="Email"
+              value={email}
+              onChangeText={setEmail}
+              error={fieldErrors.email}
+              autoCapitalize="none"
+              autoCorrect={false}
+              keyboardType="email-address"
+              autoComplete="email"
+              textContentType="emailAddress"
+              returnKeyType="next"
+              onSubmitEditing={() => passwordRef.current?.focus()}
+              editable={!isLoading}
+            />
+            <TextField
+              ref={passwordRef}
+              label="Password"
+              value={password}
+              onChangeText={setPassword}
+              error={fieldErrors.password}
+              secureTextEntry
+              autoComplete="current-password"
+              textContentType="password"
+              returnKeyType="go"
+              onSubmitEditing={handleSubmit}
+              editable={!isLoading}
+            />
+
+            <FormError message={error} />
+            <PrimaryButton title="Log in" onPress={handleSubmit} isLoading={isLoading} />
+
+            <ThemedText type="linkPrimary" onPress={onCreateAccount} accessibilityRole="link">
+              Create an account
+            </ThemedText>
+          </ScrollView>
+        </KeyboardAvoidingView>
+      </SafeAreaView>
+    </ThemedView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1 },
+  content: { flexGrow: 1, justifyContent: 'center', gap: Spacing.three, padding: Spacing.four },
+});
