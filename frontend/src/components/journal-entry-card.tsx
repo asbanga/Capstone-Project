@@ -5,22 +5,7 @@
 import { ReactNode } from "react";
 import { View, StyleSheet, Text } from "react-native";
 
-interface jorCardProps{
-
-  resturant: ReactNode;
-}
-
-
-
-
-export default function JournalEntryCard({resturant} : jorCardProps){
-    return(
-        <View style = {styles.jorCard}>
-        <Text style = {styles.jorRest}>
-            {resturant}
-        </Text>
-        </View>
-    )    };
+export {};
 
 
 const styles = StyleSheet.create({
@@ -35,9 +20,10 @@ const styles = StyleSheet.create({
         marginHorizontal: 4,
         marginVertical: 6,
     },
-    jorRest: {
-        fontSize: 18,
-        color: 'rgba(16, 64, 153, 0.64)',
+    jorStatus: {
+
+    },
+    jorNotes: {
+        fontSize: 12
     }
-    
 })
