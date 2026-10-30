@@ -1,9 +1,3 @@
-"""Interactive auth tester: acts like the front end's sign-up / login forms.
-
-Start the server first:  uvicorn app.main:app --reload
-Then run:               python try_auth.py
-Uses only the standard library, so no extra installs.
-"""
 import json
 import os
 import urllib.error
