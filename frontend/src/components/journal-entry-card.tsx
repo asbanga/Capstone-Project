@@ -25,5 +25,9 @@ const styles = StyleSheet.create({
     },
     jorNotes: {
         fontSize: 12
-    }
+    },
+    jorRest: {
+
+    },
+    
 })
