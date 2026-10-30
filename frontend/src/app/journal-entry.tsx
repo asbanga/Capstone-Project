@@ -21,6 +21,9 @@ import {
 } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 
+import JournalEntryCard from '@/components/journal-entry-card';
+
+
 export default function JournalEntryScreen() {
   const { id, restaurantName, websiteUrl } = useLocalSearchParams<{
     id?: string;
