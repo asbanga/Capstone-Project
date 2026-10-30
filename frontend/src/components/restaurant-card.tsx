@@ -20,53 +20,26 @@ import { ReactNode } from "react";
 import { StyleSheet, View , Text, Image} from "react-native";
 
 
-interface restCardProps extends restImgProp {
+interface restCardProps{
   children: ReactNode;
 >>>>>>> 95f979c (added returant card)
 }
 
 const defaultImg = require('@/assets/images/dinnerplateandfork.jpg')
 
-<<<<<<< HEAD
-
-
 
   
 
-export default function ResturantCard({ name,hours,number,address,value}: restCardProps) {
-  return (
-    <View style={styles.card}>
-      <Text style={styles.restName}> {name} </Text>
-      <Text>{rating(value)}</Text>
-      <Text style={styles.restHours}> {hours} </Text>
-      <Text style={styles.restAddress}>
-        {address}
-      </Text>
-      <Image
-        source={defaultImg}
-        style={styles.restImage}
-      />
-      <Text style={styles.restNumber}> {number} </Text>
-=======
-interface restImgProp {
-  imageUrl?: string
-}
-  const hasImageUrl = ({imageUrl} : restImgProp) => typeof imageUrl === 'string' && imageUrl.trim().length > 0
-
-export default function ResturantCard({ children, imageUrl }: restCardProps) {
+export default function ResturantCard({ children}: restCardProps) {
   return (
     <View style={styles.card}>
       <Text style={styles.restName}> {children} </Text>
       <Text style={styles.restHours}> {children} </Text>
       <Image
-        source={
-          imageUrl && hasImageUrl({ imageUrl })
-            ? { uri: imageUrl.trim() }
-            : defaultImg
-        }
+        source={{uri: defaultImg}}
         style={styles.restImage}
       />
->>>>>>> 95f979c (added returant card)
+      <Text style={styles.restNumber}> {children} </Text>
     </View>
   );
 }
@@ -123,6 +96,8 @@ const styles = StyleSheet.create({
     width: "60%",
     borderRadius: 8,
     resizeMode: "stretch"
->>>>>>> 95f979c (added returant card)
+  },
+  restNumber: {
+    color: 'rgba(19, 235, 206, 0.95)'
   }
 });
