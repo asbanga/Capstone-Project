@@ -7,7 +7,9 @@ import { StyleSheet, View , Text, Image} from "react-native";
 
 
 interface restCardProps{
-  children: ReactNode;
+  name: ReactNode;
+  hours: ReactNode;
+  number: ReactNode;
 }
 
 const defaultImg = require('@/assets/images/dinnerplateandfork.jpg')
@@ -15,16 +17,16 @@ const defaultImg = require('@/assets/images/dinnerplateandfork.jpg')
 
   
 
-export default function ResturantCard({ children}: restCardProps) {
+export default function ResturantCard({ name,hours,number}: restCardProps) {
   return (
     <View style={styles.card}>
-      <Text style={styles.restName}> {children} </Text>
-      <Text style={styles.restHours}> {children} </Text>
+      <Text style={styles.restName}> {name} </Text>
+      <Text style={styles.restHours}> {hours} </Text>
       <Image
-        source={{uri: defaultImg}}
+        source={defaultImg}
         style={styles.restImage}
       />
-      <Text style={styles.restNumber}> {children} </Text>
+      <Text style={styles.restNumber}> {number} </Text>
     </View>
   );
 }
@@ -52,15 +54,15 @@ const styles = StyleSheet.create({
   restHours: {
     fontSize: 18,
     fontStyle: 'normal',
-    color: '#ffffff10',
+    color: '#28a6d8b9',
     marginHorizontal: 14,
     marginVertical: 6,
   },
   restImage: {
     height: 220,
-    width: "60%",
-    borderRadius: 8,
-    resizeMode: "stretch"
+    width: 220,
+    borderRadius: 200,
+    resizeMode: 'center'
   },
   restNumber: {
     color: 'rgba(19, 235, 206, 0.95)'

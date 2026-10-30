@@ -9,6 +9,9 @@ import { useLocalSearchParams } from 'expo-router';
 import { PlaceholderScreen } from '@/components/placeholder-screen';
 import { ThemedText } from '@/components/themed-text';
 
+import JournalEntryCard from '@/components/journal-entry-card';
+
+
 export default function JournalEntryScreen() {
   const { id, placeId } = useLocalSearchParams<{ id?: string; placeId?: string }>();
   return (
