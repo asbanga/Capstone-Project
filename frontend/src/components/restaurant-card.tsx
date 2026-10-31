@@ -10,6 +10,7 @@ interface restCardProps{
   name: ReactNode;
   hours: ReactNode;
   number: ReactNode;
+  address: ReactNode
 }
 
 const defaultImg = require('@/assets/images/dinnerplateandfork.jpg')
@@ -17,11 +18,14 @@ const defaultImg = require('@/assets/images/dinnerplateandfork.jpg')
 
   
 
-export default function ResturantCard({ name,hours,number}: restCardProps) {
+export default function ResturantCard({ name,hours,number,address}: restCardProps) {
   return (
     <View style={styles.card}>
       <Text style={styles.restName}> {name} </Text>
       <Text style={styles.restHours}> {hours} </Text>
+      <Text style={styles.restAddress}>
+        {address}
+      </Text>
       <Image
         source={defaultImg}
         style={styles.restImage}
@@ -66,5 +70,13 @@ const styles = StyleSheet.create({
   },
   restNumber: {
     color: 'rgba(19, 235, 206, 0.95)'
+  },
+
+  restAddress: {
+    fontSize: 18,
+    fontStyle: 'normal',
+    color: '#28a6d8b9',
+    marginHorizontal: 14,
+    marginVertical: 6,
   }
 });

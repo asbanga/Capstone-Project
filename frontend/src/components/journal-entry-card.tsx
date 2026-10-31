@@ -9,13 +9,12 @@ interface jorCardProps{
   date: ReactNode;
   resturant: ReactNode;
   status: ReactNode;
-  notes: ReactNode;
 }
 
 
 
 
-export default function JournalEntryCard({date,resturant,status,notes} : jorCardProps){
+export default function JournalEntryCard({date,resturant,status} : jorCardProps){
     return(
         <ScrollView style = {styles.jorCard}>
           <View style={styles.jorLeft}>
@@ -29,11 +28,6 @@ export default function JournalEntryCard({date,resturant,status,notes} : jorCard
         <Text style = {styles.jorStatus}>
             {status}
         </Text>
-        <Text style = {styles.jorNotes}>
-            {notes}
-        </Text>
-        
-        
         </ScrollView>
     )    };
 
@@ -48,15 +42,10 @@ const styles = StyleSheet.create({
         shadowOpacity: 0.3,
         shadowRadius: 2,
         marginHorizontal: 4,
-        marginVertical: 2,
+        marginVertical: 6,
     },
     jorStatus: {
         fontSize: 18
-    },
-    jorNotes: {
-        fontSize: 12,
-        color: '#000'
-
     },
     jorRest: {
         fontSize: 18,
