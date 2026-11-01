@@ -31,16 +31,32 @@ import * as Location from 'expo-location';
 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { useNearbyRestaurants } from '@/hooks/use-nearby-restaurants';
-import { describeRestaurant, restaurantRouteParams } from '@/services/restaurant-source';
-import ProfileModal from '@/components/profile-modal'; // NEW
-import { DISTANCES, MAX_DISTANCE, FALLBACK_LOCATION, useSearchRadius } from '@/context/SearchRadiusContext';
 
-// CHANGED: Coordinates and demo place generation are shared with Search.
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-// --------------------------------------------------
-// MAP SCREEN
-// --------------------------------------------------
+import RestaurantMarker from '@/components/restaurant-marker';
+
+const DISTANCES = [1, 5, 10, 15, 25, 50];
+
+const places = [
+  {id: '1',
+    name: 'Restaurant 1',
+    latitude: 33.521,
+    longitude: -86.803,
+  },
+
+  {id: '2',
+    name: 'Restaurant 2',
+    latitude: 33.516,
+    longitude: -86.810,
+  },
+
+  {id: '3',
+    name: 'Restaurant 3',
+    latitude: 33.526,
+    longitude: -86.795,
+  }
+];
 
 export default function MapScreen() {
   // CHANGED: Share the selected radius with the Search screen.
@@ -171,12 +187,9 @@ export default function MapScreen() {
               latitude: place.latitude,
               longitude: place.longitude,
             }}
-            title={place.name}
-            description={describeRestaurant(place)}
-            pinColor="#ef4444"
-            // CHANGED: Open the same detail route as list results.
-            onPress={() => router.push({ pathname: '/restaurant/[placeId]', params: restaurantRouteParams(place) })}
-          />
+          >
+            <RestaurantMarker/>
+          </Marker>
         ))}
       </MapView>
 

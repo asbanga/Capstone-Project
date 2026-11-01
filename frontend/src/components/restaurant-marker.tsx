@@ -3,7 +3,7 @@
 // Use the restaurant data supplied by the map screen.
 // This component should contain presentation logic only.
 
-import Ionicons from '@expo/vector-icons/Ionicons';
+import {Ionicons} from '@react-native-vector-icons/ionicons'
 import { View, StyleSheet } from 'react-native';
 
 
