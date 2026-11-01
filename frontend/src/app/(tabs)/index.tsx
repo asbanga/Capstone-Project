@@ -27,6 +27,8 @@ import { useRouter } from 'expo-router';
 
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
+import RestaurantMarker from '@/components/restaurant-marker';
+
 const DISTANCES = [1, 5, 10, 15, 25, 50];
 
 const places = [
@@ -81,9 +83,9 @@ export default function MapScreen() {
               latitude: place.latitude,
               longitude: place.longitude,
             }}
-            title={place.name}
-            pinColor="#ef4444"
-          />
+          >
+            <RestaurantMarker/>
+          </Marker>
         ))}
       </MapView>
 
