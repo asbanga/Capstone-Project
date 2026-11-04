@@ -8,7 +8,7 @@ import { useTheme } from '@/hooks/use-theme';
 type Props = TextInputProps & {
   label: string;
   error?: string;
-  ref?: Ref<ComponentRef<typeof TextInput>>;          
+  ref?: Ref<ComponentRef<typeof TextInput>>;
 };
 
 export function TextField({ label, error, ref, style, ...inputProps }: Props) {
