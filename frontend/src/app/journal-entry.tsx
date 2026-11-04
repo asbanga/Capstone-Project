@@ -97,7 +97,7 @@ export default function JournalEntryScreen() {
             </Pressable>
 
             <Text style={styles.headerTitle}>
-              {id ? 'Edit Journal' : 'New Journal Entry'}
+              {id ? 'Edit Journal' : 'Journal Entry'}
             </Text>
 
             <View style={styles.headerSpacer} />

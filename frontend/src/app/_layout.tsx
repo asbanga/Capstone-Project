@@ -10,25 +10,55 @@
 //
 // Do not put API request logic in this file.
 
+
+
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { useColorScheme } from 'react-native';
 
-// Open on the tabs. Without this, expo-router 58 can start on the (auth) group.
+import { SearchRadiusProvider } from '@/context/SearchRadiusContext';
+import { AuthProvider } from '@/context/AuthContext';
+
 export const unstable_settings = { anchor: '(tabs)' };
 
 export default function RootLayout() {
   const colorScheme = useColorScheme();
+
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <Stack>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="(auth)" options={{ headerShown: false }} />
-        <Stack.Screen name="restaurant/[placeId]" options={{ title: 'Restaurant' }} />
-        <Stack.Screen
-          name="journal-entry"
-          options={{ title: 'Journal Entry', presentation: 'modal' }}
-        />
-      </Stack>
+      <SearchRadiusProvider>
+        {/* Authentication state is shared across all screens. */}
+        <AuthProvider>
+          <Stack>
+            <Stack.Screen
+              name="(tabs)"
+              options={{ headerShown: false }}
+            />
+
+            <Stack.Screen
+              name="(auth)"
+              options={{ headerShown: false }}
+            />
+
+            <Stack.Screen
+              name="search"
+              options={{ headerShown: false }}
+            />
+
+            <Stack.Screen
+              name="restaurant/[placeId]"
+              options={{ title: 'Restaurant' }}
+            />
+
+            <Stack.Screen
+              name="journal-entry"
+              options={{
+                title: 'Journal Entry',
+                presentation: 'modal',
+              }}
+            />
+          </Stack>
+        </AuthProvider>
+      </SearchRadiusProvider>
     </ThemeProvider>
   );
 }

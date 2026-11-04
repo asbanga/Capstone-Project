@@ -246,6 +246,7 @@ const styles = StyleSheet.create({
     borderRadius: 4,
     backgroundColor: '#191919',
     paddingHorizontal: 8,
+    marginRight: 15,
   },
 
   searchIcon: {
@@ -280,6 +281,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 16,
+    marginHorizontal: 15,
   },
 
   addButtonText: {
@@ -326,6 +328,8 @@ const styles = StyleSheet.create({
   // Restaurant items
 
   restaurantItem: {
+    //width: '90%',
+    //alignSelf: 'center',
     minHeight: 42,
     borderWidth: 1,
     borderColor: '#888888',
@@ -334,6 +338,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 7,
     marginBottom: 3,
+    marginHorizontal: 15,
   },
 
   restaurantPressed: {
