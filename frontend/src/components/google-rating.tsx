@@ -1,6 +1,4 @@
-import { View, StyleSheet, Text, TextInput} from "react-native";
-import React from "react";
-import { ReactNode, useState } from "react";
+import { View, StyleSheet} from "react-native";
 import Ionicons from "@react-native-vector-icons/ionicons";
 
 
