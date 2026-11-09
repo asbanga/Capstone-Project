@@ -5,6 +5,7 @@
 import { ReactNode} from "react";
 import { StyleSheet, View , Text, Image} from "react-native";
 import Ionicons from "@react-native-vector-icons/ionicons";
+import rating from "./googleRating";
 
 
 interface restCardProps{
@@ -12,6 +13,7 @@ interface restCardProps{
   hours: ReactNode;
   number: ReactNode;
   address: ReactNode
+  value: number;
 }
 
 const defaultImg = require('@/assets/images/dinnerplateandfork.jpg')
@@ -23,11 +25,11 @@ const starfull = <Ionicons name="star"></Ionicons>;
 
   
 
-export default function ResturantCard({ name,hours,number,address}: restCardProps) {
+export default function ResturantCard({ name,hours,number,address,value}: restCardProps) {
   return (
     <View style={styles.card}>
       <Text style={styles.restName}> {name} </Text>
-      <Ionicons name="star-outline"> </Ionicons>
+      <Text>{rating(value)}</Text>
       <Text style={styles.restHours}> {hours} </Text>
       <Text style={styles.restAddress}>
         {address}
