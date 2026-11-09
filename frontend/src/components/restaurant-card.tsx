@@ -5,7 +5,7 @@
 import { ReactNode} from "react";
 import { StyleSheet, View , Text, Image} from "react-native";
 import Ionicons from "@react-native-vector-icons/ionicons";
-import rating from "./googleRating";
+import rating from "./google-rating";
 
 
 interface restCardProps{
@@ -17,8 +17,6 @@ interface restCardProps{
 }
 
 const defaultImg = require('@/assets/images/dinnerplateandfork.jpg')
-const starempty = <Ionicons name="star-outline"></Ionicons>
-const starfull = <Ionicons name="star"></Ionicons>;
 
 
 
