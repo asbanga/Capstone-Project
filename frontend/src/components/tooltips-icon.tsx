@@ -1,4 +1,8 @@
+<<<<<<< HEAD
 import Ionicons from '@expo/vector-icons/Ionicons';
+=======
+import {Ionicons} from '@react-native-vector-icons/ionicons'
+>>>>>>> bffb680 ( resturant card 1.0.5 tooltips-icon 1.0.0 googleRating 1.0.0)
 import { View, StyleSheet } from 'react-native';
 
 
