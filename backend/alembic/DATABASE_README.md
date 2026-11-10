@@ -60,6 +60,7 @@ Tables are defined in `app/models.py`. Migration files in `alembic/versions/` ar
 | Open a SQL prompt | `docker compose exec db psql -U <db_user> -d <db_name>` |
 | Leave the SQL prompt | `\q` |
 | See logs | `docker compose logs db` |
+|Check currently registered users 'docker compose exec db psql -U hotfood -d hotfood -c "SELECT id, email, display_name, created_at, left(password_hash, 30) AS hash_start FROM users;"'
 
 After pulling new code, run `uv run alembic upgrade head` in case a teammate added a migration.
 
