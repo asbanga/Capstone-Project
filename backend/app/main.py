@@ -2,9 +2,12 @@ from fastapi import APIRouter, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
+
 from app.routers import auth
 
 from app.routers import restaurants
+
+from app.routers import journal  
 
 app = FastAPI(title="Hot Food Near You API")
 api = APIRouter(prefix="/api/v1")
@@ -16,6 +19,9 @@ def health():
 api.include_router(auth.router) 
 
 api.include_router(restaurants.router)
+
+api.include_router(journal.router)
+
 app.include_router(api)
 
 @app.exception_handler(HTTPException)
