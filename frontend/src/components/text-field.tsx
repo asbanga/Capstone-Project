@@ -1,4 +1,4 @@
-import { useState, type Ref } from 'react';
+import { useState, type ComponentRef, type Ref } from 'react';
 import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
@@ -8,7 +8,7 @@ import { useTheme } from '@/hooks/use-theme';
 type Props = TextInputProps & {
   label: string;
   error?: string;
-  ref?: Ref<TextInput>;          
+  ref?: Ref<ComponentRef<typeof TextInput>>;          
 };
 
 export function TextField({ label, error, ref, style, ...inputProps }: Props) {
