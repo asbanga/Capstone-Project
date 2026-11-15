@@ -1,0 +1,43 @@
+import { DEMO_RESTAURANTS } from '@/data/demo-restaurants';
+import type { ApiRestaurant, Coordinates, RestaurantView } from '@/types/restaurant';
+
+const EARTH_RADIUS_MILES = 3958.8;
+export const milesToMeters = (miles: number) => Math.round(miles * 1609.344);
+
+export function distanceMiles(a: Coordinates, b: Coordinates): number {
+  const radians = (degrees: number) => (degrees * Math.PI) / 180;
+  const dLat = radians(b.latitude - a.latitude);
+  const dLng = radians(b.longitude - a.longitude);
+  const x = Math.sin(dLat / 2) ** 2 + Math.cos(radians(a.latitude)) *
+    Math.cos(radians(b.latitude)) * Math.sin(dLng / 2) ** 2;
+  return 2 * EARTH_RADIUS_MILES * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
+}
+
+function destination(origin: Coordinates, miles: number, bearingDegrees: number): Coordinates {
+  const d = miles / EARTH_RADIUS_MILES;
+  const b = (bearingDegrees * Math.PI) / 180;
+  const lat = (origin.latitude * Math.PI) / 180;
+  const lng = (origin.longitude * Math.PI) / 180;
+  const lat2 = Math.asin(Math.sin(lat) * Math.cos(d) + Math.cos(lat) * Math.sin(d) * Math.cos(b));
+  const lng2 = lng + Math.atan2(Math.sin(b) * Math.sin(d) * Math.cos(lat), Math.cos(d) - Math.sin(lat) * Math.sin(lat2));
+  return { latitude: (lat2 * 180) / Math.PI, longitude: ((((lng2 * 180) / Math.PI) + 540) % 360) - 180 };
+}
+
+// Demo adapter: shape is identical to the backend contract plus optional UI fields.
+export function getDemoRestaurants(origin: Coordinates): RestaurantView[] {
+  return DEMO_RESTAURANTS.map(seed => {
+    const position = destination(origin, seed.distance_seed_miles, seed.bearing_degrees);
+    const { distance_seed_miles, bearing_degrees, ...restaurant } = seed;
+    return { ...restaurant, ...position, distance_miles: distanceMiles(origin, position) };
+  });
+}
+
+// Production adapter: supply API data here once /restaurants/nearby is ready.
+// Query: GET /restaurants/nearby?lat=<latitude>&lng=<longitude>&radius_m=<meters>
+// Only use place_id returned by Google, not the synthetic demo_place_* identifiers.
+export function normalizeApiRestaurants(results: ApiRestaurant[], origin: Coordinates): RestaurantView[] {
+  return results.map(restaurant => ({
+    ...restaurant,
+    distance_miles: distanceMiles(origin, { latitude: restaurant.latitude, longitude: restaurant.longitude }),
+  }));
+}
