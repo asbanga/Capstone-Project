@@ -45,3 +45,27 @@ export function normalizeApiRestaurants(results: ApiRestaurant[], origin: Coordi
     distance_miles: distanceMiles(origin, { latitude: restaurant.latitude, longitude: restaurant.longitude }),
   }));
 }
+
+// One line for a map pin. API results have no category or price, and may have no rating.
+export function describeRestaurant(r: RestaurantView): string {
+  const rating = r.google_rating != null ? `${r.google_rating} stars` : 'No rating';
+  return [r.category, r.price, rating, `${r.distance_miles.toFixed(1)} miles away`]
+    .filter(Boolean)
+    .join(' • ');
+}
+
+// Route params for restaurant/[placeId]. Missing values become '' so the page shows its
+// placeholders instead of the text "null".
+export function restaurantRouteParams(r: RestaurantView) {
+  return {
+    placeId: r.place_id,
+    name: r.name,
+    rating: r.google_rating != null ? String(r.google_rating) : '',
+    price: r.price ?? '',
+    address: r.address,
+    distance: r.distance_miles.toFixed(1),
+    imageUrl: r.photo_url ?? '',
+    journalStatus: r.journal_status ?? '',
+    demoStatus: r.demo_status ?? '',
+  };
+}

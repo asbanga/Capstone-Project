@@ -5,7 +5,8 @@ import {
 } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { getDemoRestaurants } from '@/services/restaurant-source';
+import { useNearbyRestaurants } from '@/hooks/use-nearby-restaurants';
+import { restaurantRouteParams } from '@/services/restaurant-source';
 import type { RestaurantView } from '@/types/restaurant';
 import { DISTANCES, MAX_DISTANCE, useSearchRadius } from '@/context/SearchRadiusContext';
 
@@ -23,7 +24,7 @@ export default function SearchScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { distance, setDistance, origin } = useSearchRadius();
-  const restaurants = useMemo(() => getDemoRestaurants(origin), [origin]);
+  const { restaurants, loading, error } = useNearbyRestaurants(origin, distance);
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState<StatusFilter>('all');
   const [menu, setMenu] = useState<'distance' | 'status' | null>(null);
@@ -48,11 +49,7 @@ export default function SearchScreen() {
 
   const openRestaurant = (r: RestaurantView) => {
     setRecentIds(previous => [r.place_id, ...previous.filter(id => id !== r.place_id)].slice(0, 8));
-    router.push({ pathname: '/restaurant/[placeId]', params: {
-      placeId: r.place_id, name: r.name, rating: String(r.google_rating), price: r.price ?? '',
-      address: r.address, imageUrl: r.photo_url, distance: r.distance_miles.toFixed(1),
-      journalStatus: r.journal_status ?? '', demoStatus: r.demo_status ?? '',
-    }});
+    router.push({ pathname: '/restaurant/[placeId]', params: restaurantRouteParams(r) });
   };
 
   const applyCustom = () => {
@@ -69,7 +66,11 @@ export default function SearchScreen() {
     <Pressable key={r.place_id} onPress={() => openRestaurant(r)} style={styles.result} accessibilityRole="button">
       <View style={styles.resultLeft}>
         <Text style={styles.resultName}>{r.name}</Text>
-        <Text style={styles.resultSubtitle}>{r.category ?? 'Restaurant'} · {r.price ?? ''} · {r.google_rating != null ? `★ ${r.google_rating.toFixed(1)}` : 'No rating'}</Text>
+        <Text style={styles.resultSubtitle}>
+          {[r.category ?? 'Restaurant', r.price, r.google_rating != null ? `★ ${r.google_rating.toFixed(1)}` : 'No rating']
+            .filter(Boolean)
+            .join(' · ')}
+        </Text>
       </View>
       <Text style={styles.resultDistance}>{r.distance_miles.toFixed(1)} mi</Text>
     </Pressable>
@@ -110,7 +111,13 @@ export default function SearchScreen() {
         </>}
         <Text style={styles.sectionLabel}>SEARCH RESULTS</Text>
         {other.map(renderRestaurant)}
-        {matches.length === 0 && <Text style={styles.empty}>No demo restaurants match these filters.</Text>}
+        {error ? (
+          <Text style={styles.empty}>{error}</Text>
+        ) : loading && matches.length === 0 ? (
+          <Text style={styles.empty}>Loading restaurants…</Text>
+        ) : (
+          matches.length === 0 && <Text style={styles.empty}>No restaurants match these filters.</Text>
+        )}
         <Text style={styles.demoFootnote}>Demo restaurant results · Statuses are demo values; Excluded needs an API extension.</Text>
       </ScrollView>
 
