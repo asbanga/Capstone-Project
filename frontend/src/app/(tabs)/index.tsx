@@ -10,89 +10,192 @@
 //
 // This is the core application screen.
 
-import { useState } from 'react';
+
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import {
-  StyleSheet, 
+  Alert,
+  StyleSheet,
   View,
   Text,
   Pressable,
   Modal,
   FlatList,
+  TextInput,
+  KeyboardAvoidingView,
+  Platform,
 } from 'react-native';
 
-import MapView, { Marker } from 'react-native-maps';
+import MapView, { Marker, Region } from 'react-native-maps';
+import * as Location from 'expo-location';
 
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
+import { getDemoRestaurants } from '@/services/restaurant-source';
+import ProfileModal from '@/components/profile-modal'; // NEW
+import { DISTANCES, MAX_DISTANCE, FALLBACK_LOCATION, useSearchRadius } from '@/context/SearchRadiusContext';
 
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
+// CHANGED: Coordinates and demo place generation are shared with Search.
 
-const DISTANCES = [1, 5, 10, 15, 25, 50];
-
-const places = [
-  {id: '1',
-    name: 'Restaurant 1',
-    latitude: 33.521,
-    longitude: -86.803,
-  },
-
-  {id: '2',
-    name: 'Restaurant 2',
-    latitude: 33.516,
-    longitude: -86.810,
-  },
-
-  {id: '3',
-    name: 'Restaurant 3',
-    latitude: 33.526,
-    longitude: -86.795,
-  }
-];
+// --------------------------------------------------
+// MAP SCREEN
+// --------------------------------------------------
 
 export default function MapScreen() {
-  const [distance, setDistance] = useState(15);
-  const [distanceMenuVisible, setDistanceMenuVisible] = useState(false)
+  // CHANGED: Share the selected radius with the Search screen.
+  const { distance, setDistance, origin: userLocation, setOrigin: setUserLocation } = useSearchRadius();
   const router = useRouter();
+  const [profileVisible, setProfileVisible] = useState(false); // NEW
+  const [distanceMenuVisible, setDistanceMenuVisible] = useState(false);
+
+  const [customModalVisible, setCustomModalVisible] = useState(false);
+  const [customDistanceText, setCustomDistanceText] = useState('15');
+
+  const [hasLocationPermission, setHasLocationPermission] = useState(false);
+
+
+  const mapRef = useRef<MapView>(null);
+
   const insets = useSafeAreaInsets();
+
+  // Generate demo locations whenever the origin changes.
+  const places = useMemo(
+    () => getDemoRestaurants(userLocation),
+    [userLocation]
+  );
+
+  // Only display restaurants within the selected radius.
+  const visiblePlaces = useMemo(
+    () => places.filter((place) => place.distance_miles <= distance),
+    [places, distance]
+  );
+
+  // Request permission and retrieve the user's location.
+  useEffect(() => {
+    let isMounted = true;
+
+    const requestLocationPermission = async () => {
+      try {
+        const { status } =
+          await Location.requestForegroundPermissionsAsync();
+
+        if (!isMounted) return;
+
+        const permissionGranted = status === 'granted';
+        setHasLocationPermission(permissionGranted);
+
+        if (permissionGranted) {
+          const currentLocation =
+            await Location.getCurrentPositionAsync({
+              accuracy: Location.Accuracy.Balanced,
+            });
+
+          if (!isMounted) return;
+
+          setUserLocation({
+            latitude: currentLocation.coords.latitude,
+            longitude: currentLocation.coords.longitude,
+          });
+        }
+      } catch (error) {
+        console.warn('Unable to retrieve user location:', error);
+      }
+    };
+
+    requestLocationPermission();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  // Recenter the map whenever the user's location changes.
+  useEffect(() => {
+    const region: Region = {
+      latitude: userLocation.latitude,
+      longitude: userLocation.longitude,
+      latitudeDelta: 0.15,
+      longitudeDelta: 0.15,
+    };
+
+    mapRef.current?.animateToRegion(region, 1000);
+  }, [userLocation]);
+
+  // Apply a custom radius.
+  const applyCustomDistance = () => {
+    const enteredDistance = Number(customDistanceText);
+
+    if (
+      !Number.isFinite(enteredDistance) ||
+      enteredDistance <= 0 ||
+      enteredDistance > MAX_DISTANCE
+    ) {
+      Alert.alert(
+        'Invalid distance',
+        'Please enter a distance greater than 0 and no greater than 50 miles.'
+      );
+      return;
+    }
+
+    setDistance(enteredDistance);
+    setCustomModalVisible(false);
+  };
 
   return (
     <View style={styles.container}>
+      {/* MAP */}
+
       <MapView
+        ref={mapRef}
         style={StyleSheet.absoluteFill}
         initialRegion={{
-          latitude: 33.5207,
-          longitude: -86.8025,
+          latitude: FALLBACK_LOCATION.latitude,
+          longitude: FALLBACK_LOCATION.longitude,
           latitudeDelta: 0.025,
           longitudeDelta: 0.025,
         }}
         userInterfaceStyle="dark"
         customMapStyle={darkMapStyle}
-        showsUserLocation={false}
+        showsUserLocation={hasLocationPermission}
         showsMyLocationButton={false}
+        showsCompass={true}
         zoomEnabled
         scrollEnabled
         rotateEnabled
         pitchEnabled
       >
-        {places.map((place) => (
+        {/* DEMO RESTAURANT MARKERS */}
+
+        {visiblePlaces.map((place) => (
           <Marker
-            key={place.id}
+            key={place.place_id}
             coordinate={{
               latitude: place.latitude,
               longitude: place.longitude,
             }}
             title={place.name}
+            description={`${place.category} • ${place.price} • ${place.google_rating} stars • ${place.distance_miles.toFixed(1)} miles away`}
             pinColor="#ef4444"
+            // CHANGED: Open the same detail route as list results.
+            onPress={() => router.push({ pathname: '/restaurant/[placeId]', params: {
+              placeId: place.place_id, name: place.name, rating: String(place.google_rating),
+              price: place.price ?? '', address: place.address, distance: place.distance_miles.toFixed(1),
+              imageUrl: place.photo_url,
+              journalStatus: place.journal_status ?? '',
+              demoStatus: place.demo_status ?? '',
+            } })}
           />
         ))}
       </MapView>
 
-      {/* Search and profile controls */}
-      <View style={[styles.topBar, { top: insets.top + 8},]}>
+      {/* SEARCH AND PROFILE CONTROLS */}
+
+      <View style={[styles.topBar, { top: insets.top + 8 }]}>
         <Pressable
           style={styles.search}
           onPress={() => {
-            // Connect this to your search screen or search overlay.
+            // CHANGED: Dedicated search page.
+            router.push('/search');
           }}
           accessibilityRole="button"
           accessibilityLabel="Search places"
@@ -103,7 +206,7 @@ export default function MapScreen() {
 
         <Pressable
           style={styles.profileButton}
-          //onPress={() => router.push('/profile')}
+          onPress={() => setProfileVisible(true)}
           accessibilityRole="button"
           accessibilityLabel="Open profile"
         >
@@ -111,18 +214,26 @@ export default function MapScreen() {
         </Pressable>
       </View>
 
-      {/* Search radius dropdown */}
-      <View style={[styles.distanceContainer, { top: insets.top + 52},]}>
+      {/* NEW: Profile modal displays the signed-in or signed-out state. */}
+      <ProfileModal visible={profileVisible} onClose={() => setProfileVisible(false)} />
+
+      {/* SEARCH RADIUS DROPDOWN */}
+
+      <View style={[styles.distanceContainer, { top: insets.top + 56 }]}>
         <Pressable
           style={styles.distanceButton}
           onPress={() => setDistanceMenuVisible(true)}
           accessibilityRole="button"
           accessibilityLabel={`Search radius ${distance} miles`}
         >
-          <Text style={styles.distanceText}>{distance} Mi.</Text>
+          <Text style={styles.distanceText}>
+            {distance} Mi.
+          </Text>
           <Text style={styles.chevron}>▾</Text>
         </Pressable>
       </View>
+
+      {/* DISTANCE MENU */}
 
       <Modal
         visible={distanceMenuVisible}
@@ -131,11 +242,15 @@ export default function MapScreen() {
         onRequestClose={() => setDistanceMenuVisible(false)}
       >
         <Pressable
-          style={styles.modalBackdrop}
+          style={[
+            styles.modalBackdrop,
+            { paddingTop: insets.top + 56 },
+          ]}
           onPress={() => setDistanceMenuVisible(false)}
         >
           <View style={styles.dropdown}>
             <Text style={styles.dropdownTitle}>Search radius</Text>
+
             <FlatList
               data={DISTANCES}
               keyExtractor={(item) => String(item)}
@@ -158,18 +273,98 @@ export default function MapScreen() {
                   >
                     {item} miles
                   </Text>
+
                   {distance === item && (
                     <Text style={styles.checkmark}>✓</Text>
                   )}
                 </Pressable>
               )}
             />
+
+            {/* CUSTOM DISTANCE OPTION */}
+
+            <Pressable
+              style={styles.distanceOption}
+              onPress={() => {
+                setDistanceMenuVisible(false);
+                setCustomDistanceText(String(distance));
+                setCustomModalVisible(true);
+              }}
+            >
+              <Text style={styles.optionText}>Custom...</Text>
+              <Text style={styles.customArrow}>›</Text>
+            </Pressable>
           </View>
         </Pressable>
+      </Modal>
+
+      {/* CUSTOM DISTANCE INPUT */}
+
+      <Modal
+        visible={customModalVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setCustomModalVisible(false)}
+      >
+        <KeyboardAvoidingView
+          style={styles.customModalBackdrop}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        >
+          <Pressable
+            style={StyleSheet.absoluteFill}
+            onPress={() => setCustomModalVisible(false)}
+          />
+
+          <View style={styles.customModal}>
+            <Text style={styles.customModalTitle}>
+              Custom Search Radius
+            </Text>
+
+            <Text style={styles.customModalDescription}>
+              Enter a distance between 0 and 50 miles.
+            </Text>
+
+            <View style={styles.customInputContainer}>
+              <TextInput
+                style={styles.customInput}
+                value={customDistanceText}
+                onChangeText={setCustomDistanceText}
+                placeholder="Enter miles"
+                placeholderTextColor="#777777"
+                keyboardType="decimal-pad"
+                maxLength={6}
+                autoFocus
+                selectTextOnFocus
+              />
+
+              <Text style={styles.milesSuffix}>miles</Text>
+            </View>
+
+            <View style={styles.customButtonRow}>
+              <Pressable
+                style={styles.cancelButton}
+                onPress={() => setCustomModalVisible(false)}
+              >
+                <Text style={styles.cancelButtonText}>Cancel</Text>
+              </Pressable>
+
+              <Pressable
+                style={styles.applyButton}
+                onPress={applyCustomDistance}
+              >
+                <Text style={styles.applyButtonText}>Apply</Text>
+              </Pressable>
+            </View>
+          </View>
+        </KeyboardAvoidingView>
       </Modal>
     </View>
   );
 }
+
+// --------------------------------------------------
+// DARK MAP STYLE
+// --------------------------------------------------
 
 const darkMapStyle = [
   {
@@ -197,103 +392,124 @@ const darkMapStyle = [
   },
 ];
 
+// --------------------------------------------------
+// STYLES
+// --------------------------------------------------
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#111111',
   },
+
+  // Top controls
+
   topBar: {
     position: 'absolute',
-    top: 12,
     left: 12,
     right: 12,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
   },
+
   search: {
     flex: 1,
-    height: 36,
+    height: 40,
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#151515',
     borderColor: '#888888',
-    borderWidth: 1,
-    borderRadius: 4,
+    borderWidth: 1.5,
+    borderRadius: 20,
     paddingHorizontal: 8,
   },
+
   searchIcon: {
     color: '#42baff',
     fontSize: 20,
     marginRight: 6,
   },
+
   searchPlaceholder: {
     color: '#bdbdbd',
     fontSize: 12,
   },
+
   profileButton: {
-    width: 36,
-    height: 36,
+    width: 46,
+    height: 46,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: '#151515',
     borderColor: '#888888',
-    borderWidth: 1,
-    borderRadius: 18,
+    borderWidth: 1.5,
+    borderRadius: 23,
   },
+
   profileIcon: {
     color: '#ffffff',
-    fontSize: 21,
+    fontSize: 27,
   },
+
+  // Distance selector
+
   distanceContainer: {
     position: 'absolute',
-    top: 56,
-    left: 18,
+    left: 12,
   },
+
   distanceButton: {
     minWidth: 62,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    gap: 8,
+    gap: 20,
     backgroundColor: '#242424',
     borderColor: '#777777',
-    borderWidth: 1,
-    borderRadius: 5,
+    borderWidth: 1.5,
+    borderRadius: 20,
     paddingHorizontal: 9,
     paddingVertical: 5,
   },
+
   distanceText: {
     color: '#ffffff',
     fontSize: 11,
   },
+
   chevron: {
     color: '#ffffff',
     fontSize: 12,
   },
+
+  // Distance modal
+
   modalBackdrop: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.45)',
     justifyContent: 'flex-start',
     alignItems: 'flex-start',
-    paddingTop: 96,
     paddingLeft: 18,
   },
+
   dropdown: {
-    width: 180,
-    maxHeight: 320,
+    width: 210,
+    maxHeight: 380,
     backgroundColor: '#202020',
     borderColor: '#555555',
     borderWidth: 1,
     borderRadius: 8,
     padding: 8,
   },
+
   dropdownTitle: {
     color: '#aaaaaa',
     fontSize: 12,
     paddingHorizontal: 8,
     paddingVertical: 10,
   },
+
   distanceOption: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -302,17 +518,115 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderRadius: 5,
   },
+
   selectedOption: {
     backgroundColor: '#303b43',
   },
+
   optionText: {
     color: '#ffffff',
     fontSize: 14,
   },
+
   selectedOptionText: {
     color: '#42baff',
   },
+
   checkmark: {
     color: '#42baff',
+  },
+
+  customArrow: {
+    color: '#aaaaaa',
+    fontSize: 20,
+  },
+
+  // Custom distance modal
+
+  customModalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.65)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 24,
+  },
+
+  customModal: {
+    width: '100%',
+    maxWidth: 340,
+    backgroundColor: '#202020',
+    borderColor: '#555555',
+    borderWidth: 1,
+    borderRadius: 10,
+    padding: 20,
+  },
+
+  customModalTitle: {
+    color: '#ffffff',
+    fontSize: 18,
+    fontWeight: '600',
+    marginBottom: 8,
+  },
+
+  customModalDescription: {
+    color: '#aaaaaa',
+    fontSize: 13,
+    marginBottom: 18,
+  },
+
+  customInputContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#151515',
+    borderColor: '#666666',
+    borderWidth: 1,
+    borderRadius: 6,
+    paddingHorizontal: 12,
+    marginBottom: 20,
+  },
+
+  customInput: {
+    flex: 1,
+    color: '#ffffff',
+    fontSize: 16,
+    paddingVertical: 12,
+  },
+
+  milesSuffix: {
+    color: '#aaaaaa',
+    fontSize: 14,
+    marginLeft: 8,
+  },
+
+  customButtonRow: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    gap: 10,
+  },
+
+  cancelButton: {
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+    borderRadius: 5,
+    borderWidth: 1,
+    borderColor: '#666666',
+  },
+
+  cancelButtonText: {
+    color: '#cccccc',
+    fontSize: 14,
+  },
+
+  applyButton: {
+    paddingVertical: 10,
+    paddingHorizontal: 20,
+    borderRadius: 5,
+    backgroundColor: '#287eae',
+  },
+
+  applyButtonText: {
+    color: '#ffffff',
+    fontSize: 14,
+    fontWeight: '600',
   },
 });

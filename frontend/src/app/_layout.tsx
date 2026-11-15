@@ -14,6 +14,7 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { useColorScheme } from 'react-native';
 
 import { AuthProvider } from '@/context/auth-context';
+import { SearchRadiusProvider } from '@/context/SearchRadiusContext';
 
 // Open on the tabs. Without this, expo-router 58 can start on the (auth) group.
 export const unstable_settings = { anchor: '(tabs)' };
@@ -23,15 +24,19 @@ export default function RootLayout() {
   return (
     <AuthProvider>
       <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-        <Stack>
-          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          <Stack.Screen name="(auth)" options={{ headerShown: false }} />
-          <Stack.Screen name="restaurant/[placeId]" options={{ title: 'Restaurant' }} />
-          <Stack.Screen
-            name="journal-entry"
-            options={{ title: 'Journal Entry', presentation: 'modal' }}
-          />
-        </Stack>
+        {/* Search radius and origin, shared by the map and search screens. */}
+        <SearchRadiusProvider>
+          <Stack>
+            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+            <Stack.Screen name="(auth)" options={{ headerShown: false }} />
+            <Stack.Screen name="search" options={{ headerShown: false }} />
+            <Stack.Screen name="restaurant/[placeId]" options={{ title: 'Restaurant' }} />
+            <Stack.Screen
+              name="journal-entry"
+              options={{ title: 'Journal Entry', presentation: 'modal' }}
+            />
+          </Stack>
+        </SearchRadiusProvider>
       </ThemeProvider>
     </AuthProvider>
   );
