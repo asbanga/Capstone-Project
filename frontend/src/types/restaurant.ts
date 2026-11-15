@@ -1,15 +1,8 @@
-// Mirrors GET /restaurants/nearby in CapstoneAPIContract.pdf.
-export type JournalStatus = 'want_to_try' | 'tried' | null;
-export type ApiRestaurant = {
-  place_id: string;
-  name: string;
-  address: string;
-  latitude: number;
-  longitude: number;
-  google_rating: number;
-  photo_url: string;
-  journal_status: JournalStatus;
-};
+import type { Restaurant } from '@/api/types';
+
+// The contract's Restaurant (GET /restaurants/nearby), defined once in src/api/types.ts.
+export type ApiRestaurant = Restaurant;
+export type JournalStatus = Restaurant['journal_status'];
 
 // These are presentation-only extensions; not fields promised by the API.
 export type RestaurantView = ApiRestaurant & {

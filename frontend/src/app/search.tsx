@@ -69,7 +69,7 @@ export default function SearchScreen() {
     <Pressable key={r.place_id} onPress={() => openRestaurant(r)} style={styles.result} accessibilityRole="button">
       <View style={styles.resultLeft}>
         <Text style={styles.resultName}>{r.name}</Text>
-        <Text style={styles.resultSubtitle}>{r.category ?? 'Restaurant'} · {r.price ?? ''} · ★ {r.google_rating.toFixed(1)}</Text>
+        <Text style={styles.resultSubtitle}>{r.category ?? 'Restaurant'} · {r.price ?? ''} · {r.google_rating != null ? `★ ${r.google_rating.toFixed(1)}` : 'No rating'}</Text>
       </View>
       <Text style={styles.resultDistance}>{r.distance_miles.toFixed(1)} mi</Text>
     </Pressable>
