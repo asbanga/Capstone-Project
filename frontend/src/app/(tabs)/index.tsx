@@ -31,7 +31,8 @@ import * as Location from 'expo-location';
 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { getDemoRestaurants } from '@/services/restaurant-source';
+import { useNearbyRestaurants } from '@/hooks/use-nearby-restaurants';
+import { describeRestaurant, restaurantRouteParams } from '@/services/restaurant-source';
 import ProfileModal from '@/components/profile-modal'; // NEW
 import { DISTANCES, MAX_DISTANCE, FALLBACK_LOCATION, useSearchRadius } from '@/context/SearchRadiusContext';
 
@@ -58,11 +59,8 @@ export default function MapScreen() {
 
   const insets = useSafeAreaInsets();
 
-  // Generate demo locations whenever the origin changes.
-  const places = useMemo(
-    () => getDemoRestaurants(userLocation),
-    [userLocation]
-  );
+  // Demo data or GET /restaurants/nearby, depending on USE_MOCK_API.
+  const { restaurants: places, loading, error } = useNearbyRestaurants(userLocation, distance);
 
   // Only display restaurants within the selected radius.
   const visiblePlaces = useMemo(
@@ -164,7 +162,7 @@ export default function MapScreen() {
         rotateEnabled
         pitchEnabled
       >
-        {/* DEMO RESTAURANT MARKERS */}
+        {/* RESTAURANT MARKERS */}
 
         {visiblePlaces.map((place) => (
           <Marker
@@ -174,16 +172,10 @@ export default function MapScreen() {
               longitude: place.longitude,
             }}
             title={place.name}
-            description={`${place.category} • ${place.price} • ${place.google_rating} stars • ${place.distance_miles.toFixed(1)} miles away`}
+            description={describeRestaurant(place)}
             pinColor="#ef4444"
             // CHANGED: Open the same detail route as list results.
-            onPress={() => router.push({ pathname: '/restaurant/[placeId]', params: {
-              placeId: place.place_id, name: place.name, rating: String(place.google_rating),
-              price: place.price ?? '', address: place.address, distance: place.distance_miles.toFixed(1),
-              imageUrl: place.photo_url,
-              journalStatus: place.journal_status ?? '',
-              demoStatus: place.demo_status ?? '',
-            } })}
+            onPress={() => router.push({ pathname: '/restaurant/[placeId]', params: restaurantRouteParams(place) })}
           />
         ))}
       </MapView>
@@ -232,6 +224,19 @@ export default function MapScreen() {
           <Text style={styles.chevron}>▾</Text>
         </Pressable>
       </View>
+
+      {/* LOADING / ERROR STATUS (real data only; demo data loads instantly) */}
+
+      {(loading || error) && (
+        <View
+          style={[styles.statusBanner, { top: insets.top + 104 }]}
+          accessibilityLiveRegion="polite"
+        >
+          <Text style={[styles.statusText, error ? styles.statusError : null]}>
+            {error ?? 'Loading restaurants…'}
+          </Text>
+        </View>
+      )}
 
       {/* DISTANCE MENU */}
 
@@ -457,6 +462,26 @@ const styles = StyleSheet.create({
   distanceContainer: {
     position: 'absolute',
     left: 12,
+  },
+
+  statusBanner: {
+    position: 'absolute',
+    left: 12,
+    right: 12,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 12,
+    backgroundColor: 'rgba(255, 255, 255, 0.95)',
+  },
+
+  statusText: {
+    fontSize: 14,
+    color: '#374151',
+    textAlign: 'center',
+  },
+
+  statusError: {
+    color: '#b91c1c',
   },
 
   distanceButton: {

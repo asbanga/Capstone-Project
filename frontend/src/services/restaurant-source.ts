@@ -4,6 +4,10 @@ import type { ApiRestaurant, Coordinates, RestaurantView } from '@/types/restaur
 const EARTH_RADIUS_MILES = 3958.8;
 export const milesToMeters = (miles: number) => Math.round(miles * 1609.344);
 
+// The backend rejects radius_m above 50000 (about 31 miles), but the radius picker goes to 50.
+export const MAX_RADIUS_M = 50000;
+export const radiusMetersFor = (miles: number) => Math.min(milesToMeters(miles), MAX_RADIUS_M);
+
 export function distanceMiles(a: Coordinates, b: Coordinates): number {
   const radians = (degrees: number) => (degrees * Math.PI) / 180;
   const dLat = radians(b.latitude - a.latitude);
@@ -40,4 +44,28 @@ export function normalizeApiRestaurants(results: ApiRestaurant[], origin: Coordi
     ...restaurant,
     distance_miles: distanceMiles(origin, { latitude: restaurant.latitude, longitude: restaurant.longitude }),
   }));
+}
+
+// One line for a map pin. API results have no category or price, and may have no rating.
+export function describeRestaurant(r: RestaurantView): string {
+  const rating = r.google_rating != null ? `${r.google_rating} stars` : 'No rating';
+  return [r.category, r.price, rating, `${r.distance_miles.toFixed(1)} miles away`]
+    .filter(Boolean)
+    .join(' • ');
+}
+
+// Route params for restaurant/[placeId]. Missing values become '' so the page shows its
+// placeholders instead of the text "null".
+export function restaurantRouteParams(r: RestaurantView) {
+  return {
+    placeId: r.place_id,
+    name: r.name,
+    rating: r.google_rating != null ? String(r.google_rating) : '',
+    price: r.price ?? '',
+    address: r.address,
+    distance: r.distance_miles.toFixed(1),
+    imageUrl: r.photo_url ?? '',
+    journalStatus: r.journal_status ?? '',
+    demoStatus: r.demo_status ?? '',
+  };
 }

@@ -79,9 +79,22 @@ Values come from `.env` (see `.env.example`), read in `app.config.ts`:
 - `GOOGLE_MAPS_ANDROID_KEY`: Maps SDK for Android key, restricted in GCP. iOS uses Apple
   Maps and needs no key. Expo Go doesn't need it either.
 - `API_BASE_URL`: our backend, including `/api/v1`. Use your computer's LAN IP on a phone.
-- `USE_MOCK_API`: `true` to use sample data until the backend exists.
+- `USE_MOCK_API`: `true` (the default) shows Nick's demo restaurants. `false` loads real
+  ones from `GET /restaurants/nearby`, so the backend must be running.
 
 The app never calls Google Places directly; the backend does.
+
+### Using the real backend from a phone or simulator
+
+1. Start the backend so other devices can reach it (from `backend/`):
+   `uv run fastapi dev app/main.py --host 0.0.0.0`. Plain `fastapi dev` listens on
+   localhost only, and the app shows "Can't reach the server".
+2. In `frontend/.env`, set `USE_MOCK_API=false` and
+   `API_BASE_URL=http://<your-LAN-IP>:8000/api/v1`. On macOS, `ipconfig getifaddr en0`
+   prints the IP. Your phone must be on the same Wi-Fi.
+3. Restart Expo (`npx expo start`) after changing `.env`. It's read only at startup.
+
+Your LAN IP changes between networks (home vs campus), so update `.env` when you move.
 
 ## Suggested implementation order
 
