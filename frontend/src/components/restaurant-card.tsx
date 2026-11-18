@@ -6,6 +6,7 @@ import { ReactNode} from "react";
 import { StyleSheet, View , Text, Image} from "react-native";
 import Ionicons from "@react-native-vector-icons/ionicons";
 import rating from "./google-rating";
+import JournalWriteCard from "./journal-write-card";
 
 
 interface restCardProps{
@@ -37,6 +38,9 @@ export default function ResturantCard({ name,hours,number,address,value}: restCa
         style={styles.restImage}
       />
       <Text style={styles.restNumber}> {number} </Text>
+      <JournalWriteCard>
+        
+      </JournalWriteCard>
     </View>
   );
 }
