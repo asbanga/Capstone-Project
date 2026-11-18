@@ -1,13 +1,5 @@
 import { View, StyleSheet} from "react-native";
-<<<<<<< HEAD
-<<<<<<< HEAD
-import Ionicons from '@expo/vector-icons/Ionicons';
-=======
 import Ionicons from "@react-native-vector-icons/ionicons";
->>>>>>> fd16b6f ( resturant card 1.0.6(removed unused calls) googleRating-->google-rating journal-list-card 1.0.0)
-=======
-import Ionicons from "@react-native-vector-icons/ionicons";
->>>>>>> 6236af5cb68d3a76f25440106771392c6db8ef6a
 
 
 
