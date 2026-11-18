@@ -285,8 +285,9 @@ export default function MapScreen() {
     <View style={styles.container}>
       {/* MAP */}
 
+      {/* MAP */}
+
       <MapView
-        ref={mapRef}
         ref={mapRef}
         style={StyleSheet.absoluteFill}
         initialRegion={{
@@ -299,7 +300,6 @@ export default function MapScreen() {
         customMapStyle={darkMapStyle}
         showsUserLocation={hasLocationPermission}
         showsMyLocationButton={false}
-        showsCompass={true}
         showsCompass={true}
         zoomEnabled
         scrollEnabled
@@ -316,6 +316,7 @@ export default function MapScreen() {
               longitude: place.longitude,
             }}
             title={place.name}
+            description={`${place.category} • ${place.price} • ${place.rating} stars • ${place.distanceMiles.toFixed(1)} miles away`}
             description={`${place.category} • ${place.price} • ${place.rating} stars • ${place.distanceMiles.toFixed(1)} miles away`}
             pinColor="#ef4444"
           />
@@ -366,6 +367,8 @@ export default function MapScreen() {
 
       {/* DISTANCE MENU */}
 
+      {/* DISTANCE MENU */}
+
       <Modal
         visible={distanceMenuVisible}
         transparent
@@ -381,7 +384,6 @@ export default function MapScreen() {
         >
           <View style={styles.dropdown}>
             <Text style={styles.dropdownTitle}>Search radius</Text>
-
 
             <FlatList
               data={DISTANCES}
