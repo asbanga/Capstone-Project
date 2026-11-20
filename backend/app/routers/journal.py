@@ -14,7 +14,8 @@ from app.routers.auth import get_current_user
 router = APIRouter(prefix="/journal", tags=["journal"])
 
 EntryStatus = Literal["want_to_try", "tried"]  
-NOTES_MAX = 2000  #stops zip bombs
+NOTES_MAX = 5000  #stops zip bombs
+NAME_MAX = 120 
 
 #from what ive read the way sql academy takes commands stops the threat of SQL injections, so thats why there are none here. If we did an f-string, it would be vulnerable but like lets just not do that
 
@@ -22,6 +23,7 @@ class EntryCreate(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
     place_id: str = Field(min_length=1, max_length=255)
+    name: str = Field(min_length=1, max_length=NAME_MAX)
     status: EntryStatus
     notes: str = Field(default="", max_length=NOTES_MAX)  #sends "" for no notes
 
@@ -29,11 +31,11 @@ class EntryCreate(BaseModel):
 class EntryUpdate(BaseModel):
     #only the fields that changed are sent.
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
-
+    name: str | None = Field(default=None, min_length=1, max_length=NAME_MAX)
     status: EntryStatus | None = None
     notes: str | None = Field(default=None, max_length=NOTES_MAX)
 
-    @field_validator("status", "notes")
+    @field_validator("status", "notes", "name")
     @classmethod
     def not_null(cls, v):
         if v is None:
@@ -47,9 +49,11 @@ class EntryPublic(BaseModel):
 
     id: str
     place_id: str
+    name: str
     status: EntryStatus
     notes: str
     created_at: datetime 
+ 
 
     @field_validator("notes", mode="before")
     @classmethod
