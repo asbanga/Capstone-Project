@@ -1,14 +1,17 @@
 // RESTAURANT DETAIL SCREEN
-// TODO: Display the selected restaurant.
-// Allow the user to mark it as "want_to_try" or "tried".
-// Allow the user to add or edit notes as appropriate.
-// Call the journal API when the user saves changes.
+// Shows the selected restaurant and is the only place journal entries are edited.
+// The user picks Visited ('tried') or Interested ('want_to_try'), writes notes, and taps
+// Save: POST /journal for a new entry, PATCH /journal/{id} with only the changed fields
+// for an existing one. "Remove from journal" (after a confirmation) sends DELETE.
+// The existing entry, if any, comes from GET /journal (through useJournal), matched by
+// placeId, because nearby results don't fill in journal_status yet.
 //
 // The API contract does not define a single-restaurant GET endpoint.
 // The map screen passes the selected restaurant in; placeId alone can't be looked up.
 
 import { useMemo, useState } from 'react';
 import {
+  Alert,
   Image,
   KeyboardAvoidingView,
   Modal,
@@ -22,6 +25,16 @@ import {
 } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import {
+  createJournalEntry,
+  deleteJournalEntry,
+  updateJournalEntry,
+  type JournalChanges,
+} from '@/api/journal';
+import { ApiError, type JournalEntry, type JournalStatus } from '@/api/types';
+import { useJournal } from '@/hooks/use-journal';
+import { STATUS_COLORS, STATUS_LABELS } from '@/utils/journal-groups';
 
 // The API contract does not expose GET /restaurants/{place_id}.
 // Map and Search pass the fields already returned by GET /restaurants/nearby.
@@ -41,14 +54,13 @@ type RestaurantParams = {
   demoStatus?: string;
 };
 
-type RestaurantStatus = 'unvisited' | 'visited' | 'interested' | 'excluded';
+// The statuses the contract allows. "No entry" is shown as NOT_IN_JOURNAL, not picked.
+const STATUS_OPTIONS: JournalStatus[] = ['tried', 'want_to_try'];
+const NOT_IN_JOURNAL = 'Not in your journal';
+const NOT_IN_JOURNAL_COLOR = '#555555';
 
-const STATUS_OPTIONS: { value: RestaurantStatus; label: string; color: string }[] = [
-  { value: 'unvisited', label: 'Unvisited', color: '#16a34a' },
-  { value: 'visited', label: 'Visited', color: '#268bd2' },
-  { value: 'interested', label: 'Interested', color: '#eab308' },
-  { value: 'excluded', label: 'Excluded', color: '#991b1b' },
-];
+const errorMessage = (e: unknown, fallback: string) =>
+  e instanceof ApiError ? e.message : fallback;
 
 export default function RestaurantScreen() {
   const params = useLocalSearchParams<RestaurantParams>();
@@ -60,15 +72,91 @@ export default function RestaurantScreen() {
     [params.name],
   );
 
-  // NEW: initialize the demo selector from the status sent by Map/Search.
-  // The contract only allows null, 'want_to_try', or 'tried'.
-  const [status, setStatus] = useState<RestaurantStatus>(() =>
-    params.demoStatus === 'excluded' ? 'excluded' :
-    params.journalStatus === 'tried' ? 'visited' :
-    params.journalStatus === 'want_to_try' ? 'interested' : 'unvisited'
-  );
-  const [statusMenuVisible, setStatusMenuVisible] = useState(false);
+  // The route should always carry a placeId; avoid treating display names as identity.
+  const placeId = typeof params.placeId === 'string' ? params.placeId : '';
+
+  // This restaurant's saved entry, if the user has one.
+  const journal = useJournal();
+  const entry = journal.entries.find((e) => e.place_id === placeId) ?? null;
+
+  // The form starts from the saved entry, and starts over whenever that entry changes:
+  // once the journal loads, and after each save or removal reloads it.
+  const [formSource, setFormSource] = useState<JournalEntry | null>(null);
+  const [status, setStatus] = useState<JournalStatus | null>(null);
   const [notes, setNotes] = useState('');
+  if (entry !== formSource) {
+    setFormSource(entry);
+    setStatus(entry?.status ?? null);
+    setNotes(entry?.notes ?? '');
+  }
+
+  const [statusMenuVisible, setStatusMenuVisible] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+
+  // Only what differs from the saved entry, so PATCH sends just those fields.
+  const changes: JournalChanges = {};
+  if (entry && status !== null && status !== entry.status) changes.status = status;
+  if (entry && notes !== entry.notes) changes.notes = notes;
+
+  const journalReady = !journal.loading && journal.error === null;
+  const canEdit = journalReady && !saving;
+  const canSave =
+    canEdit && status !== null && (entry === null || Object.keys(changes).length > 0);
+
+  const handleSave = async () => {
+    if (!canSave || status === null) return;
+    if (!journal.signedIn) {
+      Alert.alert('Log in to save', 'Log in to keep a journal.', [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Log in', onPress: () => router.push('/login') },
+      ]);
+      return;
+    }
+    setSaving(true);
+    setSaveError(null);
+    try {
+      if (entry) {
+        await updateJournalEntry(entry.id, changes);
+      } else {
+        await createJournalEntry({ place_id: placeId, name: restaurantName, status, notes });
+      }
+      journal.reload();
+    } catch (e) {
+      setSaveError(errorMessage(e, 'Could not save.'));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const removeEntry = async (id: string) => {
+    setSaving(true);
+    setSaveError(null);
+    try {
+      await deleteJournalEntry(id);
+      setStatus(null);
+      setNotes('');
+      journal.reload();
+    } catch (e) {
+      setSaveError(errorMessage(e, 'Could not remove.'));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const confirmRemove = () => {
+    if (!entry) return;
+    Alert.alert('Remove from journal?', 'This deletes your notes too.', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Remove',
+        style: 'destructive',
+        onPress: () => {
+          void removeEntry(entry.id);
+        },
+      },
+    ]);
+  };
 
   const rating = typeof params.rating === 'string' ? params.rating : '';
   const price = typeof params.price === 'string' ? params.price : '';
@@ -78,10 +166,8 @@ export default function RestaurantScreen() {
   const website = typeof params.website === 'string' ? params.website : '';
   const imageUrl = typeof params.imageUrl === 'string' ? params.imageUrl : '';
 
-  const selectedStatus = STATUS_OPTIONS.find((option) => option.value === status)!;
-
-  // The route should always carry a placeId; avoid treating display names as identity.
-  const placeId = typeof params.placeId === 'string' ? params.placeId : '';
+  const statusLabel = status ? STATUS_LABELS[status] : NOT_IN_JOURNAL;
+  const statusColor = status ? STATUS_COLORS[status] : NOT_IN_JOURNAL_COLOR;
 
   return (
     <View style={styles.screen}>
@@ -164,32 +250,80 @@ export default function RestaurantScreen() {
             </View>
           </View>
 
-          {/* DEMO ONLY: Notes are local state; not saved to the backend.
-              GET /journal and POST/PATCH /journal are the contracted integration points. */}
-          <View style={styles.journalSection}>
-            <Text style={styles.sectionLabel}>Journal</Text>
-            <TextInput
-              value={notes}
-              onChangeText={setNotes}
-              style={styles.journalInput}
-              placeholder="Add your notes about this restaurant..."
-              placeholderTextColor="#888888"
-              multiline
-              textAlignVertical="top"
-            />
-          </View>
+          {/* JOURNAL: nothing is saved until Save. Hidden if there's no placeId to save under. */}
+          {placeId ? (
+            <>
+              {journal.error ? (
+                <View style={styles.messageRow}>
+                  <Text style={styles.errorText}>{journal.error}</Text>
+                  <Pressable
+                    style={styles.secondaryButton}
+                    onPress={journal.reload}
+                    accessibilityRole="button"
+                  >
+                    <Text style={styles.secondaryButtonText}>Retry</Text>
+                  </Pressable>
+                </View>
+              ) : null}
 
-          {/* DEMO ONLY: Status changes are local. The contract supports only
-              'want_to_try', 'tried' and null. Excluded needs backend agreement. */}
-          <Pressable
-            style={[styles.statusButton, { backgroundColor: selectedStatus.color }]}
-            onPress={() => setStatusMenuVisible(true)}
-            accessibilityRole="button"
-            accessibilityLabel={`Restaurant status: ${selectedStatus.label}. Change status`}
-          >
-            <Text style={styles.statusButtonText}>{selectedStatus.label}</Text>
-            <Text style={styles.statusChevron}>⌄</Text>
-          </Pressable>
+              <View style={styles.journalSection}>
+                <Text style={styles.sectionLabel}>Journal</Text>
+                <TextInput
+                  value={notes}
+                  onChangeText={setNotes}
+                  editable={canEdit}
+                  style={[styles.journalInput, !canEdit && styles.disabled]}
+                  placeholder="Add your notes about this restaurant..."
+                  placeholderTextColor="#888888"
+                  multiline
+                  textAlignVertical="top"
+                  maxLength={5000}
+                  accessibilityLabel="Journal notes"
+                />
+              </View>
+
+              <Pressable
+                style={[
+                  styles.statusButton,
+                  { backgroundColor: statusColor },
+                  !canEdit && styles.disabled,
+                ]}
+                onPress={() => setStatusMenuVisible(true)}
+                disabled={!canEdit}
+                accessibilityRole="button"
+                accessibilityLabel={`Journal status: ${statusLabel}. Change status`}
+              >
+                <Text style={styles.statusButtonText}>{statusLabel}</Text>
+                <Text style={styles.statusChevron}>⌄</Text>
+              </Pressable>
+
+              <View style={styles.actionRow}>
+                <Pressable
+                  style={[styles.saveButton, !canSave && styles.disabled]}
+                  onPress={() => {
+                    void handleSave();
+                  }}
+                  disabled={!canSave}
+                  accessibilityRole="button"
+                  accessibilityLabel="Save"
+                >
+                  <Text style={styles.saveButtonText}>{saving ? 'Saving…' : 'Save'}</Text>
+                </Pressable>
+                {entry ? (
+                  <Pressable
+                    style={[styles.secondaryButton, !canEdit && styles.disabled]}
+                    onPress={confirmRemove}
+                    disabled={!canEdit}
+                    accessibilityRole="button"
+                  >
+                    <Text style={styles.removeButtonText}>Remove from journal</Text>
+                  </Pressable>
+                ) : null}
+              </View>
+
+              {saveError ? <Text style={styles.errorText}>{saveError}</Text> : null}
+            </>
+          ) : null}
         </ScrollView>
       </KeyboardAvoidingView>
 
@@ -201,19 +335,21 @@ export default function RestaurantScreen() {
       >
         <Pressable style={styles.modalBackdrop} onPress={() => setStatusMenuVisible(false)}>
           <View style={styles.statusMenu}>
-            <Text style={styles.statusMenuTitle}>Restaurant Status</Text>
+            <Text style={styles.statusMenuTitle}>Journal Status</Text>
             {STATUS_OPTIONS.map((option) => (
               <Pressable
-                key={option.value}
+                key={option}
                 style={styles.statusOption}
                 onPress={() => {
-                  setStatus(option.value);
+                  setStatus(option);
                   setStatusMenuVisible(false);
                 }}
+                accessibilityRole="button"
+                accessibilityLabel={STATUS_LABELS[option]}
               >
-                <View style={[styles.statusDot, { backgroundColor: option.color }]} />
-                <Text style={styles.statusOptionText}>{option.label}</Text>
-                {status === option.value ? <Text style={styles.selectedCheck}>✓</Text> : null}
+                <View style={[styles.statusDot, { backgroundColor: STATUS_COLORS[option] }]} />
+                <Text style={styles.statusOptionText}>{STATUS_LABELS[option]}</Text>
+                {status === option ? <Text style={styles.selectedCheck}>✓</Text> : null}
               </Pressable>
             ))}
           </View>
@@ -457,5 +593,56 @@ const styles = StyleSheet.create({
     color: '#42baff',
     fontSize: 17,
     fontWeight: '700',
+  },
+  actionRow: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  saveButton: {
+    flex: 1,
+    minHeight: 44,
+    borderRadius: 5,
+    borderWidth: 1,
+    borderColor: '#888888',
+    backgroundColor: '#252525',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  saveButtonText: {
+    color: '#ffffff',
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  secondaryButton: {
+    minHeight: 44,
+    borderRadius: 5,
+    borderWidth: 1,
+    borderColor: '#555555',
+    paddingHorizontal: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  secondaryButtonText: {
+    color: '#aaaaaa',
+    fontSize: 13,
+  },
+  removeButtonText: {
+    color: '#f87171',
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  messageRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  errorText: {
+    flexShrink: 1,
+    color: '#f87171',
+    fontSize: 13,
+  },
+  disabled: {
+    opacity: 0.5,
   },
 });
