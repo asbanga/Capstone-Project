@@ -25,6 +25,14 @@ type Finished = {
   error: string | null;
 };
 
+// Every mounted useJournal reloads when a screen saves or removes an entry. Tab screens
+// stay mounted, so My List catches up even if the user went back before the save finished.
+const changeListeners = new Set<() => void>();
+
+export function notifyJournalChanged(): void {
+  changeListeners.forEach((listener) => listener());
+}
+
 export function useJournal(): JournalState {
   const { user, isLoading: authLoading } = useAuth();
   const userId = user?.id ?? null;
@@ -33,6 +41,13 @@ export function useJournal(): JournalState {
   const key = `${userId}:${loadCount}`;
 
   const reload = useCallback(() => setLoadCount(count => count + 1), []);
+
+  useEffect(() => {
+    changeListeners.add(reload);
+    return () => {
+      changeListeners.delete(reload);
+    };
+  }, [reload]);
 
   useEffect(() => {
     if (authLoading || userId === null) return;

@@ -3,7 +3,7 @@ import { act, renderHook, waitFor } from '@testing-library/react-native';
 import { listJournal } from '@/api/journal';
 import { ApiError, type JournalEntry, type User } from '@/api/types';
 import { useAuth } from '@/context/auth-context';
-import { useJournal } from '@/hooks/use-journal';
+import { notifyJournalChanged, useJournal } from '@/hooks/use-journal';
 
 jest.mock('@/api/journal', () => ({ listJournal: jest.fn() }));
 jest.mock('@/context/auth-context', () => ({ useAuth: jest.fn() }));
@@ -83,6 +83,18 @@ test('reload fetches again and replaces the entries', async () => {
   await act(async () => result.current.reload());
 
   await waitFor(() => expect(result.current.entries).toHaveLength(2));
+  expect(mockList).toHaveBeenCalledTimes(2);
+});
+
+test('reloads when another screen reports a change', async () => {
+  mockList.mockResolvedValueOnce([entry('e1', "Arby's")]);
+  const { result } = await renderHook(() => useJournal());
+  await waitFor(() => expect(result.current.entries).toHaveLength(1));
+
+  mockList.mockResolvedValueOnce([]);
+  await act(async () => notifyJournalChanged());
+
+  await waitFor(() => expect(result.current.entries).toEqual([]));
   expect(mockList).toHaveBeenCalledTimes(2);
 });
 

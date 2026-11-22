@@ -4,7 +4,7 @@ import { Alert, type AlertButton } from 'react-native';
 import { createJournalEntry, deleteJournalEntry, updateJournalEntry } from '@/api/journal';
 import { ApiError, type JournalEntry } from '@/api/types';
 import RestaurantScreen from '@/app/restaurant/[placeId]';
-import { useJournal } from '@/hooks/use-journal';
+import { notifyJournalChanged, useJournal } from '@/hooks/use-journal';
 
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({
@@ -12,7 +12,10 @@ jest.mock('expo-router', () => ({
   useRouter: () => ({ push: mockPush, back: jest.fn() }),
   useLocalSearchParams: () => ({ placeId: 'p1', name: 'Trattoria Roma' }),
 }));
-jest.mock('@/hooks/use-journal', () => ({ useJournal: jest.fn() }));
+jest.mock('@/hooks/use-journal', () => ({
+  useJournal: jest.fn(),
+  notifyJournalChanged: jest.fn(),
+}));
 jest.mock('@/api/journal', () => ({
   createJournalEntry: jest.fn(),
   updateJournalEntry: jest.fn(),
@@ -20,6 +23,7 @@ jest.mock('@/api/journal', () => ({
 }));
 
 const mockReload = jest.fn();
+const mockNotify = jest.mocked(notifyJournalChanged);
 const mockCreate = jest.mocked(createJournalEntry);
 const mockUpdate = jest.mocked(updateJournalEntry);
 const mockDelete = jest.mocked(deleteJournalEntry);
@@ -85,7 +89,7 @@ test('new entry: saves with POST', async () => {
     status: 'tried',
     notes: 'Great pasta',
   });
-  await waitFor(() => expect(mockReload).toHaveBeenCalled());
+  await waitFor(() => expect(mockNotify).toHaveBeenCalled());
 });
 
 test('double tap only posts once', async () => {
@@ -112,7 +116,7 @@ test('existing entry: pre-fills and PATCHes only changes', async () => {
   await fireEvent.press(saveButton());
 
   expect(mockUpdate).toHaveBeenCalledWith('e1', { status: 'tried' });
-  await waitFor(() => expect(mockReload).toHaveBeenCalled());
+  await waitFor(() => expect(mockNotify).toHaveBeenCalled());
 });
 
 test('remove asks first, then deletes', async () => {
@@ -131,7 +135,7 @@ test('remove asks first, then deletes', async () => {
   await act(async () => alertButtons().find(b => b.text === 'Remove')!.onPress!());
 
   expect(mockDelete).toHaveBeenCalledWith('e1');
-  await waitFor(() => expect(mockReload).toHaveBeenCalled());
+  await waitFor(() => expect(mockNotify).toHaveBeenCalled());
   expect(await screen.findByText('Not in your journal')).toBeOnTheScreen();
 });
 

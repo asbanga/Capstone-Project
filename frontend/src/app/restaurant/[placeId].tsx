@@ -33,7 +33,7 @@ import {
   type JournalChanges,
 } from '@/api/journal';
 import { ApiError, type JournalEntry, type JournalStatus } from '@/api/types';
-import { useJournal } from '@/hooks/use-journal';
+import { notifyJournalChanged, useJournal } from '@/hooks/use-journal';
 import { STATUS_COLORS, STATUS_LABELS } from '@/utils/journal-groups';
 
 // The API contract does not expose GET /restaurants/{place_id}.
@@ -121,7 +121,8 @@ export default function RestaurantScreen() {
       } else {
         await createJournalEntry({ place_id: placeId, name: restaurantName, status, notes });
       }
-      journal.reload();
+      // Reloads this screen and any other screen showing the journal (My List).
+      notifyJournalChanged();
     } catch (e) {
       setSaveError(errorMessage(e, 'Could not save.'));
     } finally {
@@ -136,7 +137,8 @@ export default function RestaurantScreen() {
       await deleteJournalEntry(id);
       setStatus(null);
       setNotes('');
-      journal.reload();
+      // Reloads this screen and any other screen showing the journal (My List).
+      notifyJournalChanged();
     } catch (e) {
       setSaveError(errorMessage(e, 'Could not remove.'));
     } finally {
