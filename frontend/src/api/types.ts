@@ -1,6 +1,5 @@
 // CONTRACT TYPES
 // Shapes from CapstoneAPIContract.pdf. Field names must match the contract exactly.
-// JournalEntry gets added here with the journal work.
 
 export type User = {
   id: string;
@@ -24,12 +23,30 @@ export type Restaurant = {
   longitude: number;
   google_rating: number | null;
   photo_url: string | null;
-  journal_status: 'want_to_try' | 'tried' | null;
+  journal_status: JournalStatus | null;
 };
 
 // GET /restaurants/nearby replies with this.
 export type NearbyResponse = {
   results: Restaurant[];
+};
+
+export type JournalStatus = 'want_to_try' | 'tried';
+
+// One journal entry. `name` is a snapshot of the restaurant's name, saved with the entry
+// (the contract is being amended to add it). The backend also sends `created_at`, which
+// isn't in the contract and isn't used here.
+export type JournalEntry = {
+  id: string;
+  place_id: string;
+  name: string;
+  status: JournalStatus;
+  notes: string;
+};
+
+// GET /journal replies with this.
+export type JournalListResponse = {
+  entries: JournalEntry[];
 };
 
 // Thrown by the API client for any failed request. `message` is the backend's

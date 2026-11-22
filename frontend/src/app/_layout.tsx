@@ -31,10 +31,6 @@ export default function RootLayout() {
             <Stack.Screen name="(auth)" options={{ headerShown: false }} />
             <Stack.Screen name="search" options={{ headerShown: false }} />
             <Stack.Screen name="restaurant/[placeId]" options={{ title: 'Restaurant' }} />
-            <Stack.Screen
-              name="journal-entry"
-              options={{ title: 'Journal Entry', presentation: 'modal' }}
-            />
           </Stack>
         </SearchRadiusProvider>
       </ThemeProvider>
