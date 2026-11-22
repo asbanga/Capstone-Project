@@ -13,7 +13,9 @@ config = context.config
 
 # Use the same DATABASE_URL as the app. "%" is escaped because the .ini parser treats it
 # as interpolation.
-config.set_main_option("sqlalchemy.url", settings.database_url.replace("%", "%%"))
+config.set_main_option(
+    "sqlalchemy.url", settings.database_url.get_secret_value().replace("%", "%%")
+)
 
 # Interpret the config file for Python logging.
 # This line sets up loggers basically.

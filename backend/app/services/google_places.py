@@ -1,5 +1,7 @@
 # IMPORTANT!!! PHOTOS NOT WORKING, WORK IN PROGRESS
 
+import hashlib
+
 import httpx
 
 from app.config import settings
@@ -7,17 +9,44 @@ from app.config import settings
 BASE = "https://places.googleapis.com/v1"
 NEARBY_URL = f"{BASE}/places:searchNearby"
 
-# Google bills by the fields requested, so ask only for what we needs.
-FIELD_MASK = ",".join(
-    [
-        "places.id",
-        "places.displayName",
-        "places.formattedAddress",
-        "places.location",
-        "places.rating",
-        "places.photos.name",
-    ]
-)
+# Google bills the whole request at the highest tier of any field asked for.
+# Pro tier: 5,000 free calls/month. Enterprise: 1,000.
+PRO_FIELDS = [
+    "places.id",
+    "places.displayName",
+    "places.formattedAddress",
+    "places.location",
+    "places.photos.name",
+]
+# Any field here moves Nearby Search to Enterprise. Requested only when
+# PLACES_DATA_TIER=enterprise. Put future Enterprise fields in this list.
+ENTERPRISE_FIELDS = ["places.rating"]
+
+
+def field_mask() -> str:
+    fields = PRO_FIELDS + (ENTERPRISE_FIELDS if settings.places_data_tier == "enterprise" else [])
+    return ",".join(fields)
+
+
+def mode_warnings() -> list[str]:
+    """One line per cheap Places setting, logged at startup. Empty in full mode."""
+    warnings = []
+    if settings.places_data_tier == "pro":
+        warnings.append(
+            "PLACES_DATA_TIER=pro: google_rating values are PLACEHOLDER data, not Google's."
+        )
+    if not settings.places_photos:
+        warnings.append("PLACES_PHOTOS=false: Photos are turned off; photo_url is null.")
+    return warnings
+
+
+def placeholder_rating(place_id: str) -> float:
+    """A fake but stable 3.5–4.9 rating for PLACES_DATA_TIER=pro.
+
+    Uses sha256, not hash(), so the value is the same in every process.
+    """
+    digest = int(hashlib.sha256(place_id.encode()).hexdigest()[:8], 16)
+    return round(3.5 + (digest % 15) / 10, 1)
 
 
 class PlacesError(Exception):
@@ -25,9 +54,10 @@ class PlacesError(Exception):
 
 
 def _headers(field_mask: str | None = None) -> dict[str, str]:
-    if not settings.google_places_api_key:
+    api_key = settings.google_places_api_key.get_secret_value()
+    if not api_key:
         raise PlacesError("GOOGLE_PLACES_API_KEY is not set")
-    headers = {"X-Goog-Api-Key": settings.google_places_api_key}
+    headers = {"X-Goog-Api-Key": api_key}
     if field_mask:
         headers["X-Goog-FieldMask"] = field_mask
     return headers
@@ -47,7 +77,7 @@ async def search_nearby(lat: float, lng: float, radius_m: float) -> list[dict]:
     }
     try:
         async with httpx.AsyncClient(timeout=10) as client:
-            resp = await client.post(NEARBY_URL, json=body, headers=_headers(FIELD_MASK))
+            resp = await client.post(NEARBY_URL, json=body, headers=_headers(field_mask()))
             resp.raise_for_status()
     except httpx.HTTPError as exc:
         raise PlacesError(f"Google Places request failed: {exc}") from exc
