@@ -415,7 +415,10 @@ const styles = StyleSheet.create({
   imageContainer: {
     width: '40%',
     maxWidth: 155,
-    minHeight: 142,
+    // A fixed height, not minHeight: the image's '100%' needs a definite height to fill.
+    // With only minHeight, iOS sizes the photo by its own proportions and a tall Google
+    // photo stretches this row (and the page) past the screen.
+    height: 142,
     borderRadius: 7,
     overflow: 'hidden',
     backgroundColor: '#242424',
