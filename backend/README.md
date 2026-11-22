@@ -25,6 +25,23 @@ uv add <pkg>                     # add a dependency (updates pyproject.toml and 
 
 Commit `pyproject.toml` and `uv.lock`. Never commit `.env` or `.venv/`.
 
+## Controlling Places cost
+
+Google bills each Nearby Search at the highest price tier of any field we ask for. Pick
+the cheapest level that covers what you're testing:
+
+| Level | How | Google calls | Ratings |
+|---|---|---|---|
+| Demo data | frontend `USE_MOCK_API=true` | none | fake |
+| Pro | `PLACES_DATA_TIER=pro` | Pro tier (5,000 free/month) | **placeholder** (stable per restaurant) |
+| Enterprise | `PLACES_DATA_TIER=enterprise` (or unset) | Enterprise tier (1,000 free/month) | real |
+
+Photos are billed per image, separately. `PLACES_PHOTOS=false` turns them off: `photo_url`
+is null and `/restaurants/photo` returns 404. Unset means on.
+
+The server logs a warning at startup for each cheap setting, and `/api/v1/health` shows
+both. **The showcase backend must run `enterprise` with photos on.**
+
 ## Local database (Docker)
 
 Requires [Docker Desktop](https://www.docker.com/products/docker-desktop/), running.
