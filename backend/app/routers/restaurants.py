@@ -2,6 +2,7 @@ import re
 
 from fastapi import APIRouter, HTTPException, Query, Request, Response
 
+from app.config import settings
 from app.schemas import NearbyResponse, Restaurant
 from app.services import google_places
 from app.services.google_places import PlacesError
@@ -19,7 +20,7 @@ def _to_restaurant(place: dict, request: Request) -> Restaurant | None:
 
     photo_url = None
     photos = place.get("photos") or []
-    if photos:
+    if photos and settings.places_photos:
         photo_url = str(
             request.url_for("restaurant_photo").include_query_params(name=photos[0]["name"])
         )
@@ -30,7 +31,11 @@ def _to_restaurant(place: dict, request: Request) -> Restaurant | None:
         address=place.get("formattedAddress", ""),
         latitude=loc["latitude"],
         longitude=loc["longitude"],
-        google_rating=place.get("rating"),
+        google_rating=(
+            google_places.placeholder_rating(place["id"])
+            if settings.places_data_tier == "pro"
+            else place.get("rating")
+        ),
         photo_url=photo_url,
         journal_status=None,  # TODO: look up current user's entries by place_id
     )
@@ -54,6 +59,9 @@ async def nearby(
 @router.get("/photo", name="restaurant_photo", include_in_schema=False)
 async def photo(name: str = Query()):
     """Proxy for Google photos so the API key never reaches the mobile app."""
+    if not settings.places_photos:
+        # Also stops photo URLs handed out before the switch from costing anything.
+        raise HTTPException(status_code=404, detail="Photos are turned off")
     if not PHOTO_NAME_RE.match(name):
         raise HTTPException(status_code=400, detail="Invalid photo name")
     try:

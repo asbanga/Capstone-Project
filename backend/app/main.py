@@ -1,20 +1,34 @@
+import logging
+from contextlib import asynccontextmanager
+
 from fastapi import APIRouter, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 
-from app.routers import auth
+from app.config import settings
+from app.routers import auth, journal, restaurants
+from app.services import google_places
 
-from app.routers import restaurants
 
-from app.routers import journal  
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    # Make cheap Places modes impossible to miss in the server log.
+    for line in google_places.mode_warnings():
+        logging.getLogger("app").warning(line)
+    yield
 
-app = FastAPI(title="Hot Food Near You API")
+
+app = FastAPI(title="Hot Food Near You API", lifespan=lifespan)
 api = APIRouter(prefix="/api/v1")
 
 @api.get("/health")
 def health():
-    return {"status": "ok"}
+    return {
+        "status": "ok",
+        "places_data_tier": settings.places_data_tier,
+        "places_photos": settings.places_photos,
+    }
 
 api.include_router(auth.router) 
 
