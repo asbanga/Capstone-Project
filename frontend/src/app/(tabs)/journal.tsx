@@ -1,14 +1,12 @@
 // MY LIST SCREEN (journal list)
-// TODO: Build the "My List" screen.
-// Call GET /journal.
-// Display the user's journal entries.
-// Allow the user to select an entry for editing (journal-entry).
-// Use JournalEntryCard for individual entries if appropriate.
+// The signed-in user's journal entries from GET /journal (through useJournal), grouped
+// A–Z with a search box. Reloads every time the tab comes into view, so edits made on
+// the restaurant screen show up. Tapping an entry opens restaurant/[placeId], which is
+// the only place entries are added, changed, or removed. New entries start from the map.
 
-
-
-import { useMemo, useRef, useState, type ComponentRef } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import {
+  ActivityIndicator,
   FlatList,
   Keyboard,
   Pressable,
@@ -18,88 +16,81 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 
-// --------------------------------------------------
-// MOCK RESTAURANT DATA
-//
-// Restaurant name is the journaling identity.
-// Physical location/address is intentionally excluded.
-//
-// Backend integration:
-// Replace this array with Google Places results.
-// --------------------------------------------------
-
-interface Restaurant {
-  id: string;
-  name: string;
-}
-
-const mockRestaurants: Restaurant[] = [
-  { id: '1', name: "Arby's" },
-  { id: '2', name: 'Baha Burger' },
-  { id: '3', name: 'Big Bad Breakfast' },
-  { id: '4', name: 'Bistro V' },
-  { id: '5', name: "Captain D's" },
-  { id: '6', name: "Chili's" },
-];
+import type { JournalEntry } from '@/api/types';
+import { useJournal } from '@/hooks/use-journal';
+import { groupEntriesByLetter, STATUS_COLORS, STATUS_LABELS } from '@/utils/journal-groups';
 
 // --------------------------------------------------
 // MAIN SCREEN
 // --------------------------------------------------
 
 export default function MyListScreen() {
+  const { entries, loading, error, signedIn, reload } = useJournal();
   const [searchQuery, setSearchQuery] = useState('');
-  const searchRef = useRef<ComponentRef<typeof TextInput>>(null);
 
-  // Filter restaurants based on search query.
+  useFocusEffect(
+    useCallback(() => {
+      reload();
+    }, [reload]),
+  );
 
-  const filteredRestaurants = useMemo(() => {
-    const query = searchQuery.trim().toLowerCase();
+  const groupedEntries = useMemo(
+    () => groupEntriesByLetter(entries, searchQuery),
+    [entries, searchQuery],
+  );
 
-    if (!query) {
-      return mockRestaurants;
-    }
-
-    return mockRestaurants.filter((restaurant) =>
-      restaurant.name.toLowerCase().includes(query)
-    );
-  }, [searchQuery]);
-
-  // Group restaurants alphabetically.
-
-  const groupedRestaurants = useMemo(() => {
-    const groups: Record<string, Restaurant[]> = {};
-
-    filteredRestaurants.forEach((restaurant) => {
-      const letter = restaurant.name[0].toUpperCase();
-
-      if (!groups[letter]) {
-        groups[letter] = [];
-      }
-
-      groups[letter].push(restaurant);
-    });
-
-    return Object.entries(groups).sort(([a], [b]) =>
-      a.localeCompare(b)
-    );
-  }, [filteredRestaurants]);
-
-  // Navigate using the restaurant name.
-  // All physical locations with the same restaurant name
-  // will share the same journal identity.
-
-  const selectRestaurant = (restaurant: Restaurant) => {
+  // The restaurant screen finds this entry in the journal by placeId. Only the name
+  // can be passed along: there's no endpoint to look up the rest of a restaurant's details.
+  const openEntry = (entry: JournalEntry) => {
     Keyboard.dismiss();
-
     router.push({
-      pathname: '/journal-entry',
-      params: {
-        restaurantName: restaurant.name,
-      },
+      pathname: '/restaurant/[placeId]',
+      params: { placeId: entry.place_id, name: entry.name },
     });
   };
+
+  // What goes under the header when there are no entries to list.
+  let message: React.ReactNode = null;
+  if (!signedIn && !loading) {
+    message = (
+      <View style={styles.emptyContainer}>
+        <Text style={styles.emptyText}>Log in to see your journal</Text>
+        <Pressable
+          style={styles.messageButton}
+          onPress={() => router.push('/login')}
+          accessibilityRole="button"
+        >
+          <Text style={styles.messageButtonText}>Log in</Text>
+        </Pressable>
+      </View>
+    );
+  } else if (error) {
+    message = (
+      <View style={styles.emptyContainer}>
+        <Text style={styles.emptyText}>{error}</Text>
+        <Pressable style={styles.messageButton} onPress={reload} accessibilityRole="button">
+          <Text style={styles.messageButtonText}>Retry</Text>
+        </Pressable>
+      </View>
+    );
+  } else if (loading && entries.length === 0) {
+    message = (
+      <View style={styles.emptyContainer}>
+        <ActivityIndicator color="#FFFFFF" accessibilityLabel="Loading journal" />
+      </View>
+    );
+  } else if (entries.length === 0) {
+    message = (
+      <View style={styles.emptyContainer}>
+        <Text style={styles.emptyText}>Your journal is empty.</Text>
+        <Text style={styles.emptySubtext}>
+          Find restaurants on the map and save them here.
+        </Text>
+      </View>
+    );
+  }
 
   return (
     <SafeAreaView style={styles.container}>
@@ -115,87 +106,89 @@ export default function MyListScreen() {
           <Text style={styles.backText}>‹</Text>
         </Pressable>
 
-        <View style={styles.searchContainer}>
-          <Text style={styles.searchIcon}>⌕</Text>
+        {signedIn && (
+          <View style={styles.searchContainer}>
+            <Text style={styles.searchIcon}>⌕</Text>
 
-          <TextInput
-            ref={searchRef}
-            style={styles.searchInput}
-            placeholder="Search restaurants..."
-            placeholderTextColor="#888"
-            value={searchQuery}
-            onChangeText={setSearchQuery}
-            autoCapitalize="none"
-            autoCorrect={false}
-            returnKeyType="search"
-          />
+            <TextInput
+              style={styles.searchInput}
+              placeholder="Search your journal..."
+              placeholderTextColor="#888"
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+              autoCapitalize="none"
+              autoCorrect={false}
+              returnKeyType="search"
+            />
 
-          {searchQuery.length > 0 && (
-            <Pressable
-              onPress={() => setSearchQuery('')}
-              style={styles.clearButton}
-              accessibilityLabel="Clear search"
-            >
-              <Text style={styles.clearText}>×</Text>
-            </Pressable>
-          )}
-        </View>
-      </View>
-
-      {/* ADD NEW ENTRY */}
-
-      <Pressable
-        style={styles.addButton}
-        onPress={() => searchRef.current?.focus()}
-      >
-        <Text style={styles.addButtonText}>+ Add New Entry</Text>
-      </Pressable>
-
-      {/* RESTAURANT LIST */}
-
-      <FlatList
-        data={groupedRestaurants}
-        keyExtractor={([letter]) => letter}
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={styles.listContent}
-        ListEmptyComponent={
-          <View style={styles.emptyContainer}>
-            <Text style={styles.emptyText}>
-              No matching restaurants found.
-            </Text>
-            <Text style={styles.emptySubtext}>
-              Select a restaurant from the search results to create an entry.
-            </Text>
-          </View>
-        }
-        renderItem={({ item: [letter, restaurants] }) => (
-          <View style={styles.groupContainer}>
-
-            {/* DECORATIVE ALPHABET INDICATOR */}
-
-            <View style={styles.sectionHeader}>
-              <View style={styles.sectionDash} />
-              <Text style={styles.sectionLetter}>{letter}</Text>
-              <View style={styles.sectionDash} />
-            </View>
-
-            {restaurants.map((restaurant) => (
+            {searchQuery.length > 0 && (
               <Pressable
-                key={restaurant.id}
-                style={({ pressed }) => [
-                  styles.restaurantItem,
-                  pressed && styles.restaurantPressed,
-                ]}
-                onPress={() => selectRestaurant(restaurant)}
+                onPress={() => setSearchQuery('')}
+                style={styles.clearButton}
+                accessibilityLabel="Clear search"
               >
-                <Text style={styles.restaurantName}>
-                  {restaurant.name}
-                </Text>
+                <Text style={styles.clearText}>×</Text>
               </Pressable>
-            ))}
+            )}
           </View>
         )}
-      />
+      </View>
+
+      {/* ADD NEW ENTRY: entries start from a restaurant on the map */}
+
+      {signedIn && (
+        <Pressable
+          style={styles.addButton}
+          onPress={() => router.navigate('/')}
+          accessibilityRole="button"
+        >
+          <Text style={styles.addButtonText}>Find a restaurant on the map</Text>
+        </Pressable>
+      )}
+
+      {/* JOURNAL LIST */}
+
+      {message ?? (
+        <FlatList
+          data={groupedEntries}
+          keyExtractor={([letter]) => letter}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={styles.listContent}
+          ListEmptyComponent={
+            <View style={styles.emptyContainer}>
+              <Text style={styles.emptyText}>No matching restaurants found.</Text>
+            </View>
+          }
+          renderItem={({ item: [letter, group] }) => (
+            <View style={styles.groupContainer}>
+
+              {/* DECORATIVE ALPHABET INDICATOR */}
+
+              <View style={styles.sectionHeader}>
+                <View style={styles.sectionDash} />
+                <Text style={styles.sectionLetter}>{letter}</Text>
+                <View style={styles.sectionDash} />
+              </View>
+
+              {group.map((entry) => (
+                <Pressable
+                  key={entry.id}
+                  style={({ pressed }) => [
+                    styles.restaurantItem,
+                    pressed && styles.restaurantPressed,
+                  ]}
+                  onPress={() => openEntry(entry)}
+                >
+                  <Text style={styles.restaurantName}>{entry.name}</Text>
+                  <Text style={[styles.statusLabel, { color: STATUS_COLORS[entry.status] }]}>
+                    {STATUS_LABELS[entry.status]}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+          )}
+        />
+      )}
     </SafeAreaView>
   );
 }
@@ -290,7 +283,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
 
-  // Restaurant list
+  // Journal list
 
   listContent: {
     paddingBottom: 30,
@@ -325,16 +318,17 @@ const styles = StyleSheet.create({
     opacity: 0.7,
   },
 
-  // Restaurant items
+  // Journal entries
 
   restaurantItem: {
-    //width: '90%',
-    //alignSelf: 'center',
     minHeight: 42,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
     borderWidth: 1,
     borderColor: '#888888',
     backgroundColor: '#171717',
-    justifyContent: 'center',
     paddingHorizontal: 10,
     paddingVertical: 7,
     marginBottom: 3,
@@ -346,12 +340,18 @@ const styles = StyleSheet.create({
   },
 
   restaurantName: {
+    flex: 1,
     color: '#FFFFFF',
     fontSize: 13,
     fontWeight: '500',
   },
 
-  // Empty search results
+  statusLabel: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
+
+  // Loading, empty, error, and signed-out messages
 
   emptyContainer: {
     padding: 24,
@@ -369,5 +369,20 @@ const styles = StyleSheet.create({
     fontSize: 12,
     textAlign: 'center',
     marginTop: 10,
+  },
+
+  messageButton: {
+    marginTop: 14,
+    borderWidth: 1,
+    borderColor: '#999999',
+    backgroundColor: '#191919',
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+  },
+
+  messageButtonText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '600',
   },
 });
