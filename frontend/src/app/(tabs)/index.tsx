@@ -32,7 +32,13 @@ import MapView, { Marker, Region } from 'react-native-maps';
 import * as Location from 'expo-location';
 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-
+import { fetchNearbyRestaurants } from '@/api/restaurants';
+import { useNearbyRestaurants } from '@/hooks/use-nearby-restaurants';
+import { Restaurant } from '@/api/types';
+import { Coordinates } from '@/types/restaurant';
+import RestaurantMarker from '@/components/restaurant-marker';
+import ToolTips from '@/components/tooltips-icon';
+import { router } from 'expo-router';
 // --------------------------------------------------
 // CONFIGURATION
 // --------------------------------------------------
@@ -46,6 +52,7 @@ const EARTH_RADIUS_MILES = 3958.8;
 const FALLBACK_LOCATION = {
   latitude: 33.5207,
   longitude: -86.8025,
+
 };
 
 // --------------------------------------------------
@@ -54,6 +61,7 @@ const FALLBACK_LOCATION = {
 // These are fictional restaurants. Their distances and
 // coordinates are generated relative to the user's location.
 // --------------------------------------------------
+
 
 const DEMO_RESTAURANTS = [
   // 0–2.5 miles
@@ -96,6 +104,7 @@ const DEMO_RESTAURANTS = [
   { id: '27', name: 'The Harvest Kitchen', distance: 43, bearing: 110, rating: 4.6, price: '$$', category: 'Farm-to-table' },
   { id: '28', name: 'Pizzeria Roma', distance: 48, bearing: 320, rating: 4.3, price: '$$', category: 'Italian' },
 ];
+const Restaurants: Restaurant[] = []
 
 // --------------------------------------------------
 // GEOGRAPHIC CALCULATIONS
@@ -103,35 +112,6 @@ const DEMO_RESTAURANTS = [
 
 // Generate a coordinate a specified distance and bearing
 // from a starting coordinate.
-function getDestinationCoordinate(
-  latitude: number,
-  longitude: number,
-  distanceMiles: number,
-  bearingDegrees: number
-) {
-  const angularDistance = distanceMiles / EARTH_RADIUS_MILES;
-  const bearing = (bearingDegrees * Math.PI) / 180;
-
-  const lat1 = (latitude * Math.PI) / 180;
-  const lon1 = (longitude * Math.PI) / 180;
-
-  const lat2 = Math.asin(
-    Math.sin(lat1) * Math.cos(angularDistance) +
-      Math.cos(lat1) * Math.sin(angularDistance) * Math.cos(bearing)
-  );
-
-  const lon2 =
-    lon1 +
-    Math.atan2(
-      Math.sin(bearing) * Math.sin(angularDistance) * Math.cos(lat1),
-      Math.cos(angularDistance) - Math.sin(lat1) * Math.sin(lat2)
-    );
-
-  return {
-    latitude: (lat2 * 180) / Math.PI,
-    longitude: ((((lon2 * 180) / Math.PI) + 540) % 360) - 180,
-  };
-}
 
 // Calculate the actual distance between two coordinates
 // using the Haversine formula.
@@ -159,25 +139,7 @@ function calculateDistanceMiles(
 }
 
 // Generate all demo restaurants around the user's coordinates.
-function generateDemoPlaces(
-  origin: { latitude: number; longitude: number }
-) {
-  return DEMO_RESTAURANTS.map((restaurant) => {
-    const coordinate = getDestinationCoordinate(
-      origin.latitude,
-      origin.longitude,
-      restaurant.distance,
-      restaurant.bearing
-    );
 
-    return {
-      ...restaurant,
-      latitude: coordinate.latitude,
-      longitude: coordinate.longitude,
-      distanceMiles: calculateDistanceMiles(origin, coordinate),
-    };
-  });
-}
 
 // --------------------------------------------------
 // MAP SCREEN
@@ -197,18 +159,6 @@ export default function MapScreen() {
   const mapRef = useRef<MapView>(null);
 
   const insets = useSafeAreaInsets();
-
-  // Generate demo locations whenever the origin changes.
-  const places = useMemo(
-    () => generateDemoPlaces(userLocation),
-    [userLocation]
-  );
-
-  // Only display restaurants within the selected radius.
-  const visiblePlaces = useMemo(
-    () => places.filter((place) => place.distanceMiles <= distance),
-    [places, distance]
-  );
 
   // Request permission and retrieve the user's location.
   useEffect(() => {
@@ -281,6 +231,47 @@ export default function MapScreen() {
     setCustomModalVisible(false);
   };
 
+  const userOrigin: Coordinates = {
+    latitude: userLocation.latitude,
+    longitude: userLocation.longitude
+  }
+ 
+
+ const response = fetchNearbyRestaurants(userLocation.latitude,userLocation.longitude,distance)
+ response.then(({results}) => Restaurants.push(...results))
+  
+
+  function generateDemoPlaces(
+  origin: { latitude: number; longitude: number; }
+) {
+  
+  return Restaurants.map((restaurant) => {
+    const coordinate ={
+      latitude: origin.latitude,
+      longitude: origin.longitude,
+      
+  };
+
+    return {
+      ...restaurant,
+      latitude: coordinate.latitude,
+      longitude: coordinate.longitude,
+      distanceMiles: calculateDistanceMiles(origin, coordinate),
+    };
+  });
+}
+ // Generate demo locations whenever the origin changes.
+  const places = useMemo(
+    () => generateDemoPlaces(userLocation),
+    [userLocation]
+  );
+
+  // Only display restaurants within the selected radius.
+  const visiblePlaces = useMemo(
+    () => places.filter((place) => place.distanceMiles <= distance),
+    [places, distance]
+  );
+  
   return (
     <View style={styles.container}>
       {/* MAP */}
@@ -316,8 +307,8 @@ export default function MapScreen() {
               longitude: place.longitude,
             }}
             title={place.name}
-            description={`${place.category} • ${place.price} • ${place.rating} stars • ${place.distanceMiles.toFixed(1)} miles away`}
-            description={`${place.category} • ${place.price} • ${place.rating} stars • ${place.distanceMiles.toFixed(1)} miles away`}
+            description={`${place.google_rating} stars • ${place.distanceMiles.toFixed(1)} miles away`}
+            description={`${place.google_rating} stars • ${place.distanceMiles.toFixed(1)} miles away`}
             pinColor="#ef4444"
           />
         ))}
@@ -347,6 +338,16 @@ export default function MapScreen() {
         >
           <Text style={styles.profileIcon}>♙</Text>
         </Pressable>
+      </View>
+      <View style = {[styles.topBar, {top: insets.top + 60}, {left: insets.left + 345}]}>
+        <Pressable  onPress = {() => router.push('/tool-tips')}
+        accessibilityRole="button"
+        accessibilityLabel="Open tool-tips">
+          <ToolTips>
+            
+          </ToolTips>
+        </Pressable>
+
       </View>
 
       {/* SEARCH RADIUS DROPDOWN */}

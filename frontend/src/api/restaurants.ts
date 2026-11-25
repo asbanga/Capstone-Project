@@ -7,7 +7,18 @@
 // This file should contain API functions only.
 // Do not put UI code here.
 import { apiRequest } from '@/api/client';
-import type { NearbyResponse } from '@/api/types';
+import type { JournalStatus, NearbyResponse } from '@/api/types';
+
+
+export type NewRestaurantCard = {
+  name: string;
+  rating: number;
+  address: string;
+  photo: string;
+  status: JournalStatus;
+  
+
+}
 
 // Sends the token when there is one. The backend doesn't require it yet, but it will
 // need it to fill in journal_status for the signed-in user.

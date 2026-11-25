@@ -5,18 +5,19 @@ import {Ionicons} from '@react-native-vector-icons/ionicons'
 export default function ToolTips(){
     return(
         <View style = {styles.container}>
-            <Ionicons style = {{textAlign: 'center', top: 5
-            }} name="construct-outline" size={20} color={'#fff'}></Ionicons>
+            <Ionicons style = {{textAlign: 'center', top: 10
+            }} name="construct-outline" size={30} color={'#fff'}></Ionicons>
         </View>
     )
 };
 
 const styles = StyleSheet.create({
     container: {
-        width: 30,
-        height: 30,
-        borderRadius: 50,
-        backgroundColor: '#3f3d3d4d',
+        width: 46,
+        height: 46,
+        borderRadius: 70,
+        backgroundColor: '#151515',
+        borderColor: '#888888',
         position: 'absolute',
         left: 10,
         top: 8,

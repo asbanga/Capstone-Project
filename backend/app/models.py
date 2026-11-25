@@ -50,6 +50,9 @@ class JournalEntry(SQLModel, table=True):     #BE-T-09. Trying to go ahead and k
     id: str = Field(default_factory=new_entry_id, primary_key=True, max_length=40) #creates a journal entry id, primary key because this is the unique identifier for a journal entry. The user_id and place_id are unique together but not individually so they cannot be the primary key
     user_id: str = Field(foreign_key="users.id", index=True, max_length=40)
     place_id: str = Field(max_length=255) #we should be able to get this from the google api from what the api contract says
+
+    name: str = Field(max_length=120)#added for editing journal names
+
     status: str = Field(default="want_to_try", max_length=20)  # want_to_try | tried
     notes: str | None = Field(default=None)
     created_at: datetime = Field(

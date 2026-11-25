@@ -2,23 +2,22 @@
 // TODO: Create a reusable journal entry list/card component.
 // Display status, notes, and any other required journal information.
 // Keep API calls out of this component.
-import { ReactNode } from "react";
-import { View, StyleSheet, Text } from "react-native";
+import { ReactNode, useState} from "react";
+import { View, StyleSheet, Text, TextInput } from "react-native";
 
 interface jorCardProps{
 
-  resturant: ReactNode;
+  resturant: string;
 }
 
-
-
-
 export default function JournalEntryCard({resturant} : jorCardProps){
+    const [text,setText] = useState('')
     return(
-        <View style = {styles.jorCard}>
-        <Text style = {styles.jorRest}>
-            {resturant}
-        </Text>
+        <View style = {styles.restaurantItem}>
+            
+        <TextInput placeholder = {resturant} placeholderTextColor='#fff' value={text} onChangeText={setText} maxLength={70} style = {styles.textcolor}>
+
+        </TextInput>
         </View>
     )    };
 
@@ -35,9 +34,22 @@ const styles = StyleSheet.create({
         marginHorizontal: 4,
         marginVertical: 6,
     },
-    jorRest: {
-        fontSize: 18,
-        color: 'rgba(16, 64, 153, 0.64)',
-    }
+   restaurantItem: {
+    //width: '90%',
+    //alignSelf: 'center',
+    minHeight: 42,
+    borderWidth: 1,
+    borderColor: '#888888',
+    backgroundColor: '#171717',
+    justifyContent: 'center',
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    marginBottom: 3,
+    marginHorizontal: 15,
+  },
+  textcolor: {
+    color: '#fff',
+  }
+
     
 })

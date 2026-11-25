@@ -11,6 +11,7 @@ import { Link } from 'expo-router';
 import { PlaceholderScreen } from '@/components/placeholder-screen';
 import { ThemedText } from '@/components/themed-text';
 
+
 export default function ActionScreen() {
   return (
     <PlaceholderScreen title="Action">
@@ -18,5 +19,6 @@ export default function ActionScreen() {
         Coming Soon!
       </ThemedText>
     </PlaceholderScreen>
+    
   );
 }

@@ -36,6 +36,15 @@ export default function AppTabs() {
           renderingMode="template"
         />
       </NativeTabs.Trigger>
+      <NativeTabs.Trigger name = 'tool-tips'>
+        <NativeTabs.Trigger.Label>Tool Tips</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon
+        src={ require('@/assets/images/tabIcons/construct-outline.svg')}
+        renderingMode="template"
+        />
+
+        
+      </NativeTabs.Trigger>
     </NativeTabs>
   );
 }
