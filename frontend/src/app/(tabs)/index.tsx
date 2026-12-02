@@ -36,7 +36,7 @@ import { fetchNearbyRestaurants } from '@/api/restaurants';
 import { useNearbyRestaurants } from '@/hooks/use-nearby-restaurants';
 import { Restaurant } from '@/api/types';
 import { Coordinates } from '@/types/restaurant';
-import RestaurantMarker from '@/components/restaurant-marker';
+import {RestaurantMarker} from '@/components/restaurant-marker';
 import ToolTips from '@/components/tooltips-icon';
 import { router } from 'expo-router';
 // --------------------------------------------------
@@ -237,15 +237,13 @@ export default function MapScreen() {
   }
  
 
- const response = fetchNearbyRestaurants(userLocation.latitude,userLocation.longitude,distance)
- response.then(({results}) => Restaurants.push(...results))
-  
+ const response = useNearbyRestaurants(userOrigin,distance)
 
   function generateDemoPlaces(
   origin: { latitude: number; longitude: number; }
 ) {
   
-  return Restaurants.map((restaurant) => {
+  return response.restaurants.map((restaurant) => {
     const coordinate ={
       latitude: origin.latitude,
       longitude: origin.longitude,
@@ -300,7 +298,7 @@ export default function MapScreen() {
         {/* DEMO RESTAURANT MARKERS */}
 
         {visiblePlaces.map((place) => (
-          <Marker
+          <RestaurantMarker
             key={place.place_id}
             coordinate={{
               latitude: place.latitude,

@@ -5,17 +5,21 @@
 
 import {Ionicons} from '@react-native-vector-icons/ionicons'
 import { View, StyleSheet } from 'react-native';
+import type {ComponentProps} from 'react';
+import {Marker} from 'react-native-maps';
 
 
 
-export default function RestaurantMarker(){
-    return(
-        <View style = {styles.container}>
+export const RestaurantMarker = (props: ComponentProps<typeof Marker>) => (
+    
+<Marker {...props}>
+    <View style = {styles.container}>
             <Ionicons style = {{textAlign: 'center', top: 5
             }}name="restaurant-outline" size={20} color={'#E74c3c'}></Ionicons>
-        </View>
-    )
-};
+    </View>
+</Marker>
+    
+);
 
 const styles = StyleSheet.create({
     container: {
