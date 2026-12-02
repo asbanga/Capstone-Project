@@ -11,13 +11,12 @@ import type { RestaurantView } from '@/types/restaurant';
 import { DISTANCES, MAX_DISTANCE, useSearchRadius } from '@/context/SearchRadiusContext';
 
 // CHANGED: The Map and Search dropdowns read/write the same radius context.
-type StatusFilter = 'all' | 'visited' | 'unvisited' | 'interested' | 'excluded';
+type StatusFilter = 'all' | 'visited' | 'unvisited' | 'interested';
 const STATUSES: { label: string; value: StatusFilter }[] = [
   { label: 'All (Default)', value: 'all' },
   { label: 'Visited', value: 'visited' },
   { label: 'Unvisited', value: 'unvisited' },
   { label: 'Interested', value: 'interested' },
-  { label: 'Excluded', value: 'excluded' },
 ];
 
 export default function SearchScreen() {
@@ -36,10 +35,9 @@ export default function SearchScreen() {
   // Replace this with real restaurant results and saved user statuses later.
   const matches = useMemo(() => restaurants.filter(restaurant =>
     restaurant.distance_miles <= distance &&
-    (status === 'all' || (status === 'excluded' ? restaurant.demo_status === 'excluded' :
-      status === 'visited' ? restaurant.journal_status === 'tried' :
+    (status === 'all' || (status === 'visited' ? restaurant.journal_status === 'tried' :
       status === 'interested' ? restaurant.journal_status === 'want_to_try' :
-      restaurant.journal_status === null && restaurant.demo_status !== 'excluded')) &&
+      restaurant.journal_status === null)) &&
     (restaurant.name.toLowerCase().includes(query.trim().toLowerCase()) ||
      (restaurant.category ?? '').toLowerCase().includes(query.trim().toLowerCase()))
   ).sort((a,b) => a.distance_miles - b.distance_miles), [restaurants, distance, status, query]);
@@ -118,7 +116,7 @@ export default function SearchScreen() {
         ) : (
           matches.length === 0 && <Text style={styles.empty}>No restaurants match these filters.</Text>
         )}
-        <Text style={styles.demoFootnote}>Demo restaurant results · Statuses are demo values; Excluded needs an API extension.</Text>
+        <Text style={styles.demoFootnote}>Demo restaurant results · Statuses are demo values;</Text>
       </ScrollView>
 
       {/* CHANGED: Two separate dropdown menus; distance updates the Map immediately. */}

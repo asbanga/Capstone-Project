@@ -1,4 +1,4 @@
-// MY LIST SCREEN (journal list)
+// JOURNAL SCREEN
 // The signed-in user's journal entries from GET /journal (through useJournal), grouped
 // A–Z with a search box. Reloads every time the tab comes into view, so edits made on
 // the restaurant screen show up. Tapping an entry opens restaurant/[placeId], which is

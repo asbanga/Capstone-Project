@@ -1,15 +1,10 @@
 // MAP SCREEN
-// TODO: Build the main restaurant map screen.
-//
 // Responsibilities:
 // - Request the user's location using src/utils/location.ts.
 // - Call GET /restaurants/nearby.
 // - Display restaurant results on a map.
 // - Use RestaurantMarker and/or RestaurantCard as needed.
 // - Pass the selected restaurant to restaurant/[placeId].
-//
-// This is the core application screen.
-
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 
@@ -33,20 +28,17 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useNearbyRestaurants } from '@/hooks/use-nearby-restaurants';
 import { describeRestaurant, restaurantRouteParams } from '@/services/restaurant-source';
-import ProfileModal from '@/components/profile-modal'; // NEW
+import ProfileModal from '@/components/profile-modal'; 
 import { DISTANCES, MAX_DISTANCE, FALLBACK_LOCATION, useSearchRadius } from '@/context/SearchRadiusContext';
-
-// CHANGED: Coordinates and demo place generation are shared with Search.
 
 // --------------------------------------------------
 // MAP SCREEN
 // --------------------------------------------------
 
 export default function MapScreen() {
-  // CHANGED: Share the selected radius with the Search screen.
   const { distance, setDistance, origin: userLocation, setOrigin: setUserLocation } = useSearchRadius();
   const router = useRouter();
-  const [profileVisible, setProfileVisible] = useState(false); // NEW
+  const [profileVisible, setProfileVisible] = useState(false); 
   const [distanceMenuVisible, setDistanceMenuVisible] = useState(false);
 
   const [customModalVisible, setCustomModalVisible] = useState(false);
@@ -153,7 +145,6 @@ export default function MapScreen() {
           longitudeDelta: 0.025,
         }}
         userInterfaceStyle="dark"
-        customMapStyle={darkMapStyle}
         showsUserLocation={hasLocationPermission}
         showsMyLocationButton={false}
         showsCompass={true}
@@ -366,36 +357,6 @@ export default function MapScreen() {
     </View>
   );
 }
-
-// --------------------------------------------------
-// DARK MAP STYLE
-// --------------------------------------------------
-
-const darkMapStyle = [
-  {
-    elementType: 'geometry',
-    stylers: [{ color: '#171717' }],
-  },
-  {
-    elementType: 'labels.text.fill',
-    stylers: [{ color: '#b8a99a' }],
-  },
-  {
-    featureType: 'road',
-    elementType: 'geometry',
-    stylers: [{ color: '#71451f' }],
-  },
-  {
-    featureType: 'poi.park',
-    elementType: 'geometry',
-    stylers: [{ color: '#173c2b' }],
-  },
-  {
-    featureType: 'poi',
-    elementType: 'labels',
-    stylers: [{ visibility: 'off' }],
-  },
-];
 
 // --------------------------------------------------
 // STYLES
