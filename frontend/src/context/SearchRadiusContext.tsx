@@ -46,7 +46,11 @@ export function SearchRadiusProvider({ children }: { children: ReactNode }) {
     setOriginState(point);
     setLocationKnown(true);
   }, []);
-  const fallBackToDefaultLocation = useCallback(() => setLocationKnown(true), []);
+  // Reset to demo coordinates when GPS is unavailable.
+  const fallBackToDefaultLocation = useCallback(() => {
+    setOriginState(FALLBACK_LOCATION);
+    setLocationKnown(true);
+  }, []);
   const value = useMemo(
     () => ({ distance, setDistance, origin, locationKnown, setOrigin, fallBackToDefaultLocation }),
     [distance, setDistance, origin, locationKnown, setOrigin, fallBackToDefaultLocation],
