@@ -1,3 +1,4 @@
+
 import { NativeTabs } from 'expo-router/native-tabs';
 import { useColorScheme } from 'react-native';
 
@@ -11,21 +12,24 @@ export default function AppTabs() {
     <NativeTabs
       backgroundColor={colors.background}
       indicatorColor={colors.backgroundElement}
-      labelStyle={{ selected: { color: colors.text } }}>
-      {/* TODO: Replace the template's home/explore icons with map and list icons. */}
+      labelStyle={{ selected: { color: colors.text } }}
+    >
       <NativeTabs.Trigger name="index">
         <NativeTabs.Trigger.Label>Map</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon
-          src={require('@/assets/images/tabIcons/map.png')}
-          renderingMode="template"
+          sf={{ default: 'map', selected: 'map.fill' }}
+          md="map"
         />
       </NativeTabs.Trigger>
 
       <NativeTabs.Trigger name="journal">
         <NativeTabs.Trigger.Label>Journal</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon
-          src={require('@/assets/images/tabIcons/open-book.png')}
-          renderingMode="template"
+          sf={{
+            default: 'book.closed',
+            selected: 'book.closed.fill',
+          }}
+          md="menu_book"
         />
       </NativeTabs.Trigger>
     </NativeTabs>

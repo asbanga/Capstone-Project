@@ -8,6 +8,8 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 
+import { Ionicons } from '@expo/vector-icons';
+
 import {
   Alert,
   StyleSheet,
@@ -214,13 +216,14 @@ export default function MapScreen() {
       </MapView>
 
       <Pressable
-        style={[styles.recenterButton, { bottom: insets.bottom + 24 }]}
-        onPress={() => void recenterMap()}
-        accessibilityRole="button"
-        accessibilityLabel="Recenter map on your location and search radius"
-      >
-        <Text style={styles.recenterIcon}>◎</Text>
-      </Pressable>
+  style={[styles.recenterButton, { bottom: insets.bottom + 24 }]}
+  onPress={() => void recenterMap()}
+  accessibilityRole="button"
+  accessibilityLabel="Recenter map on your location and search radius"
+>
+  {/* CHANGED: Use a properly centered vector icon. */}
+  <Ionicons name="locate-outline" size={30} color="#42baff" />
+</Pressable>
 
       {/* SEARCH AND PROFILE CONTROLS */}
 
