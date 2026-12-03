@@ -10,13 +10,14 @@ import {
   FlatList,
   Keyboard,
   Pressable,
-  SafeAreaView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
+
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { JournalEntry } from '@/api/types';
 import { useJournal } from '@/hooks/use-journal';
@@ -93,7 +94,7 @@ export default function MyListScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} edges={['top']}>
 
       {/* HEADER */}
 
