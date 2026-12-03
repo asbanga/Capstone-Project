@@ -26,7 +26,7 @@ import * as Location from 'expo-location';
 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { useNearbyRestaurants } from '@/hooks/use-nearby-restaurants';
+import { useNearby } from '@/context/nearby-restaurants-context';
 import { describeRestaurant, MAX_MAP_PINS, restaurantRouteParams } from '@/services/restaurant-source';
 import ProfileModal from '@/components/profile-modal';
 import { DISTANCES, MAX_DISTANCE, FALLBACK_LOCATION, useSearchRadius } from '@/context/SearchRadiusContext';
@@ -36,7 +36,13 @@ import { DISTANCES, MAX_DISTANCE, FALLBACK_LOCATION, useSearchRadius } from '@/c
 // --------------------------------------------------
 
 export default function MapScreen() {
-  const { distance, setDistance, origin: userLocation, setOrigin: setUserLocation } = useSearchRadius();
+  const {
+    distance,
+    setDistance,
+    origin: userLocation,
+    setOrigin: setUserLocation,
+    fallBackToDefaultLocation,
+  } = useSearchRadius();
   const router = useRouter();
   const [profileVisible, setProfileVisible] = useState(false); 
   const [distanceMenuVisible, setDistanceMenuVisible] = useState(false);
@@ -52,8 +58,8 @@ export default function MapScreen() {
 
   const insets = useSafeAreaInsets();
 
-  // Demo data or GET /restaurants/nearby, depending on USE_MOCK_API.
-  const { restaurants: places, loading, error } = useNearbyRestaurants(userLocation, distance);
+  // Demo data or GET /restaurants/nearby (depending on USE_MOCK_API), shared with Search.
+  const { restaurants: places, loading, error } = useNearby();
 
   // Only display restaurants within the selected radius.
   const visiblePlaces = useMemo(
@@ -91,9 +97,13 @@ export default function MapScreen() {
             longitude: currentLocation.coords.longitude,
           });
           setLocationReady(true);
+        } else {
+          // No permission: search around the fallback location instead of waiting forever.
+          fallBackToDefaultLocation();
         }
       } catch (error) {
         console.warn('Unable to retrieve user location:', error);
+        if (isMounted) fallBackToDefaultLocation();
       }
     };
 
@@ -102,7 +112,7 @@ export default function MapScreen() {
     return () => {
       isMounted = false;
     };
-  }, [setUserLocation]);
+  }, [setUserLocation, fallBackToDefaultLocation]);
 
   const animateMapTo = (center: typeof userLocation) => {
     // Fit the selected radius on screen; padding accounts for the app controls.

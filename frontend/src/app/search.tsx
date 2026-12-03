@@ -5,7 +5,7 @@ import {
 } from 'react-native';
 import { Stack, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useNearbyRestaurants } from '@/hooks/use-nearby-restaurants';
+import { useNearby } from '@/context/nearby-restaurants-context';
 import { restaurantRouteParams } from '@/services/restaurant-source';
 import type { RestaurantView } from '@/types/restaurant';
 import { DISTANCES, MAX_DISTANCE, useSearchRadius } from '@/context/SearchRadiusContext';
@@ -22,8 +22,9 @@ const STATUSES: { label: string; value: StatusFilter }[] = [
 export default function SearchScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { distance, setDistance, origin } = useSearchRadius();
-  const { restaurants, loading, error } = useNearbyRestaurants(origin, distance);
+  const { distance, setDistance } = useSearchRadius();
+  // The map's result, shared: opening Search doesn't make another request.
+  const { restaurants, loading, error } = useNearby();
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState<StatusFilter>('all');
   const [menu, setMenu] = useState<'distance' | 'status' | null>(null);
