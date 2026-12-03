@@ -4,7 +4,7 @@ import type { Coordinates } from '@/types/restaurant';
 export const DISTANCES = [2.5, 5, 10, 15, 25] as const;
 export const MAX_DISTANCE = 50;
 // Demo fallback matches the original Map screen if GPS permission is denied.
-export const FALLBACK_LOCATION: Coordinates = { latitude: 33.5207, longitude: -86.8025 };
+export const FALLBACK_LOCATION: Coordinates = { latitude: 33.498621, longitude: -86.805014 };
 
 type SearchContextValue = {
   distance: number;

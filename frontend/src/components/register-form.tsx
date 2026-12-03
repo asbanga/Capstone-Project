@@ -7,7 +7,8 @@ import { FormError } from '@/components/form-error';
 import { PrimaryButton } from '@/components/primary-button';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
+//import { ThemedView } from '@/components/themed-view';
+import { View } from 'react-native';
 import { Spacing } from '@/constants/theme';
 
 type Props = {
@@ -50,7 +51,8 @@ export function RegisterForm({ onSubmit, isLoading, error, onLogIn }: Props) {
   }
 
   return (
-    <ThemedView style={styles.container}>
+    //<ThemedView style={styles.container}>
+    <View style={styles.container}>
       <SafeAreaView style={styles.container}>
         <KeyboardAvoidingView
           style={styles.container}
@@ -121,11 +123,25 @@ export function RegisterForm({ onSubmit, isLoading, error, onLogIn }: Props) {
           </ScrollView>
         </KeyboardAvoidingView>
       </SafeAreaView>
-    </ThemedView>
+    </View>
+    //</ThemedView>
   );
 }
 
+
+
 const styles = StyleSheet.create({
-  container: { flex: 1 },
-  content: { flexGrow: 1, justifyContent: 'center', gap: Spacing.three, padding: Spacing.four },
+  container: {
+    flex: 1,
+    backgroundColor: '#111111',
+  },
+
+  content: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    gap: Spacing.three,
+    padding: Spacing.four,
+  },
 });
+
+
