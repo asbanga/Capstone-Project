@@ -5,7 +5,6 @@ import type { ApiRestaurant, Coordinates, RestaurantView } from '@/types/restaur
 const EARTH_RADIUS_MILES = 3958.8;
 export const milesToMeters = (miles: number) => Math.round(miles * 1609.344);
 
-// The backend rejects radius_m above 50000 (about 31 miles), but the radius picker goes to 50.
 export const MAX_RADIUS_M = 50000;
 export const MAX_MAP_PINS = 40;
 export const radiusMetersFor = (miles: number) => Math.min(milesToMeters(miles), MAX_RADIUS_M);

@@ -21,6 +21,7 @@
  */
 
 import { useMemo, useState } from 'react';
+import { Ionicons } from '@expo/vector-icons';
 import {
   Alert,
   Image,
@@ -160,7 +161,7 @@ export default function RestaurantScreen() {
 
   const confirmRemove = () => {
     if (!entry) return;
-    Alert.alert('Remove from journal?', 'This deletes your notes too.', [
+    Alert.alert('Remove from journal?', 'Removing this restaurant will mark it as unvisited and permanently delete your saved notes.', [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Remove',
@@ -174,7 +175,8 @@ export default function RestaurantScreen() {
 
   const rating = typeof params.rating === 'string' ? params.rating : '';
   const price = typeof params.price === 'string' ? params.price : '';
-  const phone = typeof params.phone === 'string' ? params.phone : '';
+// Demo phone number used until restaurant phone data is supported.
+  const phone = '248-434-5508';
   const address = typeof params.address === 'string' ? params.address : '';
   const distance = typeof params.distance === 'string' ? params.distance : '';
   const imageUrl = typeof params.imageUrl === 'string' ? params.imageUrl : '';
@@ -229,6 +231,22 @@ export default function RestaurantScreen() {
   const statusLabel = status ? STATUS_LABELS[status] : NOT_IN_JOURNAL;
   const statusColor = status ? STATUS_COLORS[status] : NOT_IN_JOURNAL_COLOR;
 
+  // Explain the restaurant details and journal controls.
+  const showRestaurantHelp = () => {
+    Alert.alert(
+      'Restaurant Details',
+      'Tap the address to open Maps, or Find Website to search online.\n\n' +
+        'Journal Status:\n' +
+        '🔵 Visited — You have been to this restaurant.\n' +
+        '🟡 Interested — You want to try this restaurant.\n\n' +
+        'Write notes about your experience or plans (up to 5,000 characters). ' +
+        'Choose a status and tap Save to add the restaurant to your journal.\n\n' +
+        'To mark a restaurant unvisited, tap Remove/Mark Unvisited. ' +
+        'Removing the entry permanently deletes its saved notes.',
+      [{ text: 'Got it' }],
+    );
+  };
+
   return (
     <View style={styles.screen}>
       <Stack.Screen options={{ headerShown: false }} />
@@ -256,6 +274,16 @@ export default function RestaurantScreen() {
             <Text style={styles.restaurantTitle} numberOfLines={2}>
               {restaurantName}
             </Text>
+            <Pressable
+              style={styles.helpButton}
+              onPress={showRestaurantHelp}
+              accessibilityRole="button"
+              accessibilityLabel="Restaurant details help"
+              accessibilityHint="Explains restaurant details and journal features"
+              hitSlop={8}
+            >
+              <Ionicons name="help-circle-outline" size={24} color="#42baff" />
+            </Pressable>
             <Pressable
               onPress={() => router.back()}
               style={styles.closeButton}
@@ -395,7 +423,7 @@ export default function RestaurantScreen() {
                     disabled={!canEdit}
                     accessibilityRole="button"
                   >
-                    <Text style={styles.removeButtonText}>Remove From Journal</Text>
+                    <Text style={styles.removeButtonText}>Remove/Mark Unvisited</Text>
                   </Pressable>
                 ) : null}
               </View>
@@ -471,6 +499,17 @@ const styles = StyleSheet.create({
     fontSize: 21,
     fontWeight: '600',
     marginLeft: 5,
+  },
+  helpButton: {
+    width: 32,
+    height: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 16,
+    backgroundColor: '#151515',
+    borderColor: '#777777',
+    borderWidth: 1,
+    marginHorizontal: 8,
   },
   closeButton: {
     width: 34,

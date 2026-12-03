@@ -6,7 +6,7 @@
  *
  * Responsibilities:
  * - Maintain a synchronized search radius, defaulting to 15 miles.
- * - Validate radius changes against the 50-mile maximum.
+ * - Validate radius changes against the 30-mile maximum.
  * - Store GPS coordinates or the demonstration fallback location.
  * - Prevent restaurant searches until a search origin is established.
  *
@@ -18,7 +18,7 @@ import { createContext, useCallback, useContext, useMemo, useState, type ReactNo
 import type { Coordinates } from '@/types/restaurant';
 
 export const DISTANCES = [2.5, 5, 10, 15, 25] as const;
-export const MAX_DISTANCE = 50;
+export const MAX_DISTANCE = 30;
 // Demo fallback matches the original Map screen if GPS permission is denied. (UH Coordinates)
 export const FALLBACK_LOCATION: Coordinates = { latitude: 33.498621, longitude: -86.805014 };
 

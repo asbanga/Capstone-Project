@@ -1,3 +1,4 @@
+
 /**
  * Map Screen
  *
@@ -5,20 +6,17 @@
  * to restaurant details, Search, and the profile modal.
  *
  * Responsibilities:
- * - Obtain foreground location permission and store the search origin in
- *   SearchRadiusContext, using fallback coordinates for the demo when needed.
- * - Render nearby restaurants supplied by useNearby, filtered to the shared
- *   search radius and capped to limit the number of visible map markers.
- * - Color markers by journal status and navigate with the selected restaurant's
- *   existing data because the API has no single-restaurant detail endpoint.
- * - Recenter the map after location changes, permission updates, or radius
- *   changes, and provide preset and custom distance controls.
+ * - Obtain foreground location permission and update the shared search origin.
+ * - Refresh GPS coordinates when the Map screen regains focus.
+ * - Display nearby restaurants within the selected search radius.
+ * - Color restaurant markers according to journal status.
+ * - Provide search, profile, recenter, and distance controls.
+ * - Explain map functionality through a help tooltip.
  *
- * Nearby data comes from either the demo source or GET /restaurants/nearby,
- * depending on the application's data-source configuration.
+ * Nearby restaurants are supplied by the shared NearbyRestaurantsContext.
  */
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { Ionicons } from '@expo/vector-icons';
 
@@ -40,13 +38,28 @@ import MapView, { Marker } from 'react-native-maps';
 import * as Location from 'expo-location';
 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { useRouter, useFocusEffect } from 'expo-router';
+
 import { useNearby } from '@/context/nearby-restaurants-context';
-import { describeRestaurant, MAX_MAP_PINS, restaurantRouteParams } from '@/services/restaurant-source';
+import {
+  describeRestaurant,
+  MAX_MAP_PINS,
+  restaurantRouteParams,
+} from '@/services/restaurant-source';
+
 import ProfileModal from '@/components/profile-modal';
-import { DISTANCES, MAX_DISTANCE, FALLBACK_LOCATION, useSearchRadius } from '@/context/SearchRadiusContext';
+
+import {
+  DISTANCES,
+  MAX_DISTANCE,
+  FALLBACK_LOCATION,
+  useSearchRadius,
+} from '@/context/SearchRadiusContext';
+
 import { STATUS_COLORS } from '@/utils/journal-groups';
 
+// Unsaved restaurants use red pins.
+// Saved restaurants use their journal status colors.
 const NOT_IN_JOURNAL_PIN = '#ef4444';
 
 export default function MapScreen() {
@@ -57,7 +70,9 @@ export default function MapScreen() {
     setOrigin: setUserLocation,
     fallBackToDefaultLocation,
   } = useSearchRadius();
+
   const router = useRouter();
+
   const [profileVisible, setProfileVisible] = useState(false);
   const [distanceMenuVisible, setDistanceMenuVisible] = useState(false);
 
@@ -68,85 +83,123 @@ export default function MapScreen() {
   const [locationReady, setLocationReady] = useState(false);
 
   const mapRef = useRef<MapView>(null);
+  const appState = useRef(AppState.currentState);
 
   const insets = useSafeAreaInsets();
 
-  // Demo data or GET /restaurants/nearby (depending on USE_MOCK_API), shared with Search.
+  // Map and Search consume the same nearby restaurant results.
   const { restaurants: places, loading, error } = useNearby();
 
-  // Only display restaurants within the selected radius.
+  // Filter and limit the markers displayed on the map.
   const visiblePlaces = useMemo(
-    () => places
-      .filter((place) => place.distance_miles <= distance)
-      .sort((a, b) => a.distance_miles - b.distance_miles)
-      .slice(0, MAX_MAP_PINS),
+    () =>
+      places
+        .filter((place) => place.distance_miles <= distance)
+        .sort((a, b) => a.distance_miles - b.distance_miles)
+        .slice(0, MAX_MAP_PINS),
     [places, distance]
   );
 
-  // Request permission and retrieve the user's location.
-  useEffect(() => {
-    let isMounted = true;
+  // Refresh GPS whenever the Map screen becomes active.
+  useFocusEffect(
+    useCallback(() => {
+      let isActive = true;
 
-    const requestLocationPermission = async () => {
-      try {
-        const { status } =
-          await Location.requestForegroundPermissionsAsync();
+      const refreshLocation = async () => {
+        try {
+          let permission =
+            await Location.getForegroundPermissionsAsync();
 
-        if (!isMounted) return;
+          // Request permission only when necessary.
+          if (!permission.granted && permission.canAskAgain) {
+            permission =
+              await Location.requestForegroundPermissionsAsync();
+          }
 
-        const permissionGranted = status === 'granted';
-        setHasLocationPermission(permissionGranted);
+          const servicesEnabled =
+            await Location.hasServicesEnabledAsync();
 
-        if (permissionGranted) {
-          const currentLocation =
-            await Location.getCurrentPositionAsync({
-              accuracy: Location.Accuracy.Balanced,
+          if (!isActive) return;
+
+          const gpsAvailable =
+            permission.granted && servicesEnabled;
+
+          setHasLocationPermission(gpsAvailable);
+
+          if (gpsAvailable) {
+            const currentLocation =
+              await Location.getCurrentPositionAsync({
+                accuracy: Location.Accuracy.Balanced,
+              });
+
+            if (!isActive) return;
+
+            // Update the shared origin used by Map and Search.
+            setUserLocation({
+              latitude: currentLocation.coords.latitude,
+              longitude: currentLocation.coords.longitude,
             });
+          } else {
+            fallBackToDefaultLocation();
+          }
 
-          if (!isMounted) return;
+          if (isActive) {
+            setLocationReady(true);
+          }
+        } catch (error) {
+          console.warn('Unable to retrieve user location:', error);
 
-          setUserLocation({
-            latitude: currentLocation.coords.latitude,
-            longitude: currentLocation.coords.longitude,
-          });
-          setLocationReady(true);
-        } else {
-          // Continue the demo with fallback coordinates when permission is denied.
-          fallBackToDefaultLocation();
+          if (isActive) {
+            setHasLocationPermission(false);
+            fallBackToDefaultLocation();
+            setLocationReady(true);
+          }
         }
-      } catch (error) {
-        console.warn('Unable to retrieve user location:', error);
-        if (isMounted) fallBackToDefaultLocation();
-      }
-    };
+      };
 
-    requestLocationPermission();
+      void refreshLocation();
 
-    return () => {
-      isMounted = false;
-    };
-  }, [setUserLocation, fallBackToDefaultLocation]);
+      return () => {
+        isActive = false;
+      };
+    }, [setUserLocation, fallBackToDefaultLocation])
+  );
 
+  // Move the map camera to a location and fit the selected radius.
   const animateMapTo = (center: typeof userLocation) => {
-    // Fit the selected radius on screen; padding accounts for the app controls.
-    const latitudeDelta = Math.max(0.025, (distance * 2) / 69 * 1.25);
-    const longitudeDelta = Math.max(0.025, (distance * 2) / (69 * Math.cos(center.latitude * Math.PI / 180)) * 1.25);
-    mapRef.current?.animateToRegion({
-      latitude: center.latitude,
-      longitude: center.longitude,
-      latitudeDelta,
-      longitudeDelta,
-    }, 700);
+    const latitudeDelta = Math.max(
+      0.025,
+      ((distance * 2) / 69) * 1.25
+    );
+
+    const longitudeDelta = Math.max(
+      0.025,
+      ((distance * 2) /
+        (69 * Math.cos((center.latitude * Math.PI) / 180))) *
+        1.25
+    );
+
+    mapRef.current?.animateToRegion(
+      {
+        latitude: center.latitude,
+        longitude: center.longitude,
+        latitudeDelta,
+        longitudeDelta,
+      },
+      700
+    );
   };
 
-  // Center on location updates and fit the latest selected radius.
+  // Keep the camera synchronized with the shared location and radius.
   useEffect(() => {
-    if (locationReady) animateMapTo(userLocation);
+    if (locationReady) {
+      animateMapTo(userLocation);
+    }
   }, [locationReady, userLocation, distance]);
 
+  // Manually retrieve the current GPS location and recenter the map.
   const recenterMap = async () => {
     try {
-      // Recheck permissions because they may have changed in Profile or device Settings.
       const [permission, servicesEnabled] = await Promise.all([
         Location.getForegroundPermissionsAsync(),
         Location.hasServicesEnabledAsync(),
@@ -158,40 +211,35 @@ export default function MapScreen() {
       setHasLocationPermission(gpsAvailable);
 
       if (!gpsAvailable) {
-        // Continue displaying demo results when GPS is unavailable.
         fallBackToDefaultLocation();
         setLocationReady(true);
-
         animateMapTo(FALLBACK_LOCATION);
         return;
       }
 
-      const current = await Location.getCurrentPositionAsync({
-        accuracy: Location.Accuracy.Balanced,
-      });
+      const current =
+        await Location.getCurrentPositionAsync({
+          accuracy: Location.Accuracy.Balanced,
+        });
 
       const center = {
         latitude: current.coords.latitude,
         longitude: current.coords.longitude,
       };
 
-      // Update the shared origin so Search also uses the new location.
       setUserLocation(center);
       setLocationReady(true);
-
       animateMapTo(center);
     } catch (error) {
       console.warn('Unable to refresh location:', error);
 
-      // Fall back to demo coordinates if GPS retrieval fails.
       fallBackToDefaultLocation();
       setLocationReady(true);
       animateMapTo(FALLBACK_LOCATION);
     }
   };
 
-  const appState = useRef(AppState.currentState);
-
+  // Refresh location after returning from device Settings or another app.
   useEffect(() => {
     const subscription = AppState.addEventListener(
       'change',
@@ -213,7 +261,7 @@ export default function MapScreen() {
     };
   }, [recenterMap]);
 
-  // Reject invalid custom distances before updating the shared radius.
+  // Validate and apply a custom search radius.
   const applyCustomDistance = () => {
     const enteredDistance = Number(customDistanceText);
 
@@ -224,7 +272,7 @@ export default function MapScreen() {
     ) {
       Alert.alert(
         'Invalid distance',
-        'Please enter a distance greater than 0 and no greater than 50 miles.'
+        `Please enter a distance greater than 0 and no greater than ${MAX_DISTANCE} miles.`
       );
       return;
     }
@@ -233,9 +281,24 @@ export default function MapScreen() {
     setCustomModalVisible(false);
   };
 
+  const showMapHelp = () => {
+    Alert.alert(
+      'Using the Map',
+      'Login or create an account to enable journaling and visited statuses.\n\n' +
+      'Tap a restaurant pin to view its details:\n' +
+        '🔴 Red — Not in your journal\n' +
+        '🔵 Blue — Visited\n' +
+        '🟡 Yellow — Interested\n\n' +
+        'Use the distance dropdown to adjust your search radius (up to 30 miles).\n\n' +
+        'Tap the location button in the bottom-right corner to recenter the map.\n\n' +
+        'Select a restaurant to save it to your journal and record your experiences.',
+      [{ text: 'Got it' }]
+    );
+  };
+
   return (
     <View style={styles.container}>
-
+      {/* Restaurant map */}
       <MapView
         ref={mapRef}
         style={StyleSheet.absoluteFill}
@@ -254,10 +317,8 @@ export default function MapScreen() {
         rotateEnabled
         pitchEnabled
       >
-
         {visiblePlaces.map((place) => (
           <Marker
-            // Status in the key: Android often won't redraw a marker when only pinColor changes.
             key={`${place.place_id}:${place.journal_status ?? 'none'}`}
             coordinate={{
               latitude: place.latitude,
@@ -265,32 +326,55 @@ export default function MapScreen() {
             }}
             title={place.name}
             description={describeRestaurant(place)}
-            pinColor={place.journal_status ? STATUS_COLORS[place.journal_status] : NOT_IN_JOURNAL_PIN}
-            onPress={() => router.push({ pathname: '/restaurant/[placeId]', params: restaurantRouteParams(place) })}
+            pinColor={
+              place.journal_status
+                ? STATUS_COLORS[place.journal_status]
+                : NOT_IN_JOURNAL_PIN
+            }
+            onPress={() =>
+              router.push({
+                pathname: '/restaurant/[placeId]',
+                params: restaurantRouteParams(place),
+              })
+            }
           />
         ))}
       </MapView>
 
+      {/* Recenter button */}
       <Pressable
-        style={[styles.recenterButton, { bottom: insets.bottom + 21 }]}
+        style={[
+          styles.recenterButton,
+          { bottom: insets.bottom + 21 },
+        ]}
         onPress={() => void recenterMap()}
         accessibilityRole="button"
         accessibilityLabel="Recenter map on your location and search radius"
       >
-        <Ionicons name="locate-outline" size={30} color="#42baff" />
+        <Ionicons
+          name="locate-outline"
+          size={30}
+          color="#42baff"
+        />
       </Pressable>
 
-      <View style={[styles.topBar, { top: insets.top + 8 }]}>
+      {/* Search and profile controls */}
+      <View
+        style={[
+          styles.topBar,
+          { top: insets.top + 8 },
+        ]}
+      >
         <Pressable
           style={styles.search}
-          onPress={() => {
-            router.push('/search');
-          }}
+          onPress={() => router.push('/search')}
           accessibilityRole="button"
           accessibilityLabel="Search places"
         >
           <Text style={styles.searchIcon}>⌕</Text>
-          <Text style={styles.searchPlaceholder}>Search places...</Text>
+          <Text style={styles.searchPlaceholder}>
+            Search places...
+          </Text>
         </Pressable>
 
         <Pressable
@@ -303,16 +387,22 @@ export default function MapScreen() {
         </Pressable>
       </View>
 
+      {/* Profile modal */}
       <ProfileModal
         visible={profileVisible}
         onClose={() => setProfileVisible(false)}
-
         onLocationEnabled={() => {
           void recenterMap();
         }}
       />
 
-      <View style={[styles.distanceContainer, { top: insets.top + 56 }]}>
+      {/* Search radius and help tooltip */}
+      <View
+        style={[
+          styles.distanceContainer,
+          { top: insets.top + 56 },
+        ]}
+      >
         <Pressable
           style={styles.distanceButton}
           onPress={() => setDistanceMenuVisible(true)}
@@ -324,20 +414,45 @@ export default function MapScreen() {
           </Text>
           <Text style={styles.chevron}>▾</Text>
         </Pressable>
+
+        {/* Help tooltip button */}
+        <Pressable
+          style={styles.helpButton}
+          onPress={showMapHelp}
+          accessibilityRole="button"
+          accessibilityLabel="Map help"
+          accessibilityHint="Displays instructions for using the map"
+          hitSlop={8}
+        >
+          <Ionicons
+            name="help-circle-outline"
+            size={24}
+            color="#42baff"
+          />
+        </Pressable>
       </View>
 
-
+      {/* Loading and error banner */}
       {(loading || error) && (
         <View
-          style={[styles.statusBanner, { top: insets.top + 104 }]}
+          style={[
+            styles.statusBanner,
+            { top: insets.top + 104 },
+          ]}
           accessibilityLiveRegion="polite"
         >
-          <Text style={[styles.statusText, error ? styles.statusError : null]}>
+          <Text
+            style={[
+              styles.statusText,
+              error ? styles.statusError : null,
+            ]}
+          >
             {error ?? 'Loading restaurants…'}
           </Text>
         </View>
       )}
 
+      {/* Distance dropdown */}
       <Modal
         visible={distanceMenuVisible}
         transparent
@@ -352,7 +467,9 @@ export default function MapScreen() {
           onPress={() => setDistanceMenuVisible(false)}
         >
           <View style={styles.dropdown}>
-            <Text style={styles.dropdownTitle}>Search radius</Text>
+            <Text style={styles.dropdownTitle}>
+              Search radius
+            </Text>
 
             <FlatList
               data={DISTANCES}
@@ -371,14 +488,17 @@ export default function MapScreen() {
                   <Text
                     style={[
                       styles.optionText,
-                      distance === item && styles.selectedOptionText,
+                      distance === item &&
+                        styles.selectedOptionText,
                     ]}
                   >
                     {item} miles
                   </Text>
 
                   {distance === item && (
-                    <Text style={styles.checkmark}>✓</Text>
+                    <Text style={styles.checkmark}>
+                      ✓
+                    </Text>
                   )}
                 </Pressable>
               )}
@@ -392,13 +512,18 @@ export default function MapScreen() {
                 setCustomModalVisible(true);
               }}
             >
-              <Text style={styles.optionText}>Custom...</Text>
-              <Text style={styles.customArrow}>›</Text>
+              <Text style={styles.optionText}>
+                Custom...
+              </Text>
+              <Text style={styles.customArrow}>
+                ›
+              </Text>
             </Pressable>
           </View>
         </Pressable>
       </Modal>
 
+      {/* Custom distance modal */}
       <Modal
         visible={customModalVisible}
         transparent
@@ -407,7 +532,9 @@ export default function MapScreen() {
       >
         <KeyboardAvoidingView
           style={styles.customModalBackdrop}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          behavior={
+            Platform.OS === 'ios' ? 'padding' : undefined
+          }
         >
           <Pressable
             style={StyleSheet.absoluteFill}
@@ -420,7 +547,8 @@ export default function MapScreen() {
             </Text>
 
             <Text style={styles.customModalDescription}>
-              Enter a distance between 0 and 50 miles.
+              Enter a distance greater than 0 and no greater
+              than {MAX_DISTANCE} miles.
             </Text>
 
             <View style={styles.customInputContainer}>
@@ -436,7 +564,9 @@ export default function MapScreen() {
                 selectTextOnFocus
               />
 
-              <Text style={styles.milesSuffix}>miles</Text>
+              <Text style={styles.milesSuffix}>
+                miles
+              </Text>
             </View>
 
             <View style={styles.customButtonRow}>
@@ -444,14 +574,18 @@ export default function MapScreen() {
                 style={styles.cancelButton}
                 onPress={() => setCustomModalVisible(false)}
               >
-                <Text style={styles.cancelButtonText}>Cancel</Text>
+                <Text style={styles.cancelButtonText}>
+                  Cancel
+                </Text>
               </Pressable>
 
               <Pressable
                 style={styles.applyButton}
                 onPress={applyCustomDistance}
               >
-                <Text style={styles.applyButtonText}>Apply</Text>
+                <Text style={styles.applyButtonText}>
+                  Apply
+                </Text>
               </Pressable>
             </View>
           </View>
@@ -537,6 +671,21 @@ const styles = StyleSheet.create({
   distanceContainer: {
     position: 'absolute',
     left: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+
+  // Help icon beside the search-radius dropdown.
+  helpButton: {
+    width: 32,
+    height: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 16,
+    backgroundColor: '#151515',
+    borderColor: '#777777',
+    borderWidth: 1,
   },
 
   statusBanner: {
