@@ -21,14 +21,14 @@ import {
   Platform,
 } from 'react-native';
 
-import MapView, { Marker, Region } from 'react-native-maps';
+import MapView, { Marker } from 'react-native-maps';
 import * as Location from 'expo-location';
 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useNearbyRestaurants } from '@/hooks/use-nearby-restaurants';
-import { describeRestaurant, restaurantRouteParams } from '@/services/restaurant-source';
-import ProfileModal from '@/components/profile-modal'; 
+import { describeRestaurant, MAX_MAP_PINS, restaurantRouteParams } from '@/services/restaurant-source';
+import ProfileModal from '@/components/profile-modal';
 import { DISTANCES, MAX_DISTANCE, FALLBACK_LOCATION, useSearchRadius } from '@/context/SearchRadiusContext';
 
 // --------------------------------------------------
@@ -45,6 +45,7 @@ export default function MapScreen() {
   const [customDistanceText, setCustomDistanceText] = useState('15');
 
   const [hasLocationPermission, setHasLocationPermission] = useState(false);
+  const [locationReady, setLocationReady] = useState(false);
 
 
   const mapRef = useRef<MapView>(null);
@@ -56,7 +57,10 @@ export default function MapScreen() {
 
   // Only display restaurants within the selected radius.
   const visiblePlaces = useMemo(
-    () => places.filter((place) => place.distance_miles <= distance),
+    () => places
+      .filter((place) => place.distance_miles <= distance)
+      .sort((a, b) => a.distance_miles - b.distance_miles)
+      .slice(0, MAX_MAP_PINS),
     [places, distance]
   );
 
@@ -86,6 +90,7 @@ export default function MapScreen() {
             latitude: currentLocation.coords.latitude,
             longitude: currentLocation.coords.longitude,
           });
+          setLocationReady(true);
         }
       } catch (error) {
         console.warn('Unable to retrieve user location:', error);
@@ -97,19 +102,41 @@ export default function MapScreen() {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [setUserLocation]);
 
-  // Recenter the map whenever the user's location changes.
+  const animateMapTo = (center: typeof userLocation) => {
+    // Fit the selected radius on screen; padding accounts for the app controls.
+    const latitudeDelta = Math.max(0.025, (distance * 2) / 69 * 1.25);
+    const longitudeDelta = Math.max(0.025, (distance * 2) / (69 * Math.cos(center.latitude * Math.PI / 180)) * 1.25);
+    mapRef.current?.animateToRegion({
+      latitude: center.latitude,
+      longitude: center.longitude,
+      latitudeDelta,
+      longitudeDelta,
+    }, 700);
+  };
+
+  // Center on location updates and fit the latest selected radius.
   useEffect(() => {
-    const region: Region = {
-      latitude: userLocation.latitude,
-      longitude: userLocation.longitude,
-      latitudeDelta: 0.15,
-      longitudeDelta: 0.15,
-    };
+    if (locationReady) animateMapTo(userLocation);
+  }, [locationReady, userLocation, distance]);
 
-    mapRef.current?.animateToRegion(region, 1000);
-  }, [userLocation]);
+  const recenterMap = async () => {
+    if (!hasLocationPermission) {
+      animateMapTo(userLocation);
+      return;
+    }
+    try {
+      const current = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+      const center = { latitude: current.coords.latitude, longitude: current.coords.longitude };
+      setUserLocation(center);
+      setLocationReady(true);
+      animateMapTo(center);
+    } catch (error) {
+      console.warn('Unable to refresh location:', error);
+      animateMapTo(userLocation);
+    }
+  };
 
   // Apply a custom radius.
   const applyCustomDistance = () => {
@@ -170,6 +197,15 @@ export default function MapScreen() {
           />
         ))}
       </MapView>
+
+      <Pressable
+        style={[styles.recenterButton, { bottom: insets.bottom + 24 }]}
+        onPress={() => void recenterMap()}
+        accessibilityRole="button"
+        accessibilityLabel="Recenter map on your location and search radius"
+      >
+        <Text style={styles.recenterIcon}>◎</Text>
+      </Pressable>
 
       {/* SEARCH AND PROFILE CONTROLS */}
 
@@ -416,6 +452,25 @@ const styles = StyleSheet.create({
   profileIcon: {
     color: '#ffffff',
     fontSize: 27,
+  },
+
+  recenterButton: {
+    position: 'absolute',
+    right: 16,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#151515',
+    borderColor: '#888888',
+    borderWidth: 1.5,
+  },
+
+  recenterIcon: {
+    color: '#42baff',
+    fontSize: 28,
+    lineHeight: 32,
   },
 
   // Distance selector
