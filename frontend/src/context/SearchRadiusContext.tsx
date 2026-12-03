@@ -1,4 +1,4 @@
-import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
 import type { Coordinates } from '@/types/restaurant';
 
 export const DISTANCES = [2.5, 5, 10, 15, 25] as const;
@@ -10,17 +10,31 @@ type SearchContextValue = {
   distance: number;
   setDistance: (miles: number) => void;
   origin: Coordinates;
+  // False until the map has either a GPS fix or knows it can't get one. Restaurants aren't
+  // fetched before then, so the app never pays for a search around the placeholder location.
+  locationKnown: boolean;
   setOrigin: (point: Coordinates) => void;
+  // No GPS (permission denied or an error): search around FALLBACK_LOCATION instead.
+  fallBackToDefaultLocation: () => void;
 };
 const SearchContext = createContext<SearchContextValue | null>(null);
 export function SearchRadiusProvider({ children }: { children: ReactNode }) {
   // Preserve existing Map default: 15 miles. Both screens update this value.
   const [distance, setDistanceState] = useState(15);
-  const [origin, setOrigin] = useState<Coordinates>(FALLBACK_LOCATION);
-  const setDistance = (miles: number) => {
+  const [origin, setOriginState] = useState<Coordinates>(FALLBACK_LOCATION);
+  const [locationKnown, setLocationKnown] = useState(false);
+  const setDistance = useCallback((miles: number) => {
     if (Number.isFinite(miles) && miles > 0 && miles <= MAX_DISTANCE) setDistanceState(miles);
-  };
-  const value = useMemo(() => ({ distance, setDistance, origin, setOrigin }), [distance, origin]);
+  }, []);
+  const setOrigin = useCallback((point: Coordinates) => {
+    setOriginState(point);
+    setLocationKnown(true);
+  }, []);
+  const fallBackToDefaultLocation = useCallback(() => setLocationKnown(true), []);
+  const value = useMemo(
+    () => ({ distance, setDistance, origin, locationKnown, setOrigin, fallBackToDefaultLocation }),
+    [distance, setDistance, origin, locationKnown, setOrigin, fallBackToDefaultLocation],
+  );
   return <SearchContext.Provider value={value}>{children}</SearchContext.Provider>;
 }
 export function useSearchRadius() {
