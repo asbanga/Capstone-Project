@@ -1,3 +1,4 @@
+import type { JournalEntry } from '@/api/types';
 import { DEMO_RESTAURANTS } from '@/data/demo-restaurants';
 import type { ApiRestaurant, Coordinates, RestaurantView } from '@/types/restaurant';
 
@@ -6,6 +7,7 @@ export const milesToMeters = (miles: number) => Math.round(miles * 1609.344);
 
 // The backend rejects radius_m above 50000 (about 31 miles), but the radius picker goes to 50.
 export const MAX_RADIUS_M = 50000;
+export const MAX_MAP_PINS = 40;
 export const radiusMetersFor = (miles: number) => Math.min(milesToMeters(miles), MAX_RADIUS_M);
 
 export function distanceMiles(a: Coordinates, b: Coordinates): number {
@@ -29,21 +31,25 @@ function destination(origin: Coordinates, miles: number, bearingDegrees: number)
 
 // Demo adapter: shape is identical to the backend contract plus optional UI fields.
 export function getDemoRestaurants(origin: Coordinates): RestaurantView[] {
-  return DEMO_RESTAURANTS.map(seed => {
+  return sortRestaurantsByDistance(DEMO_RESTAURANTS.map(seed => {
     const position = destination(origin, seed.distance_seed_miles, seed.bearing_degrees);
     const { distance_seed_miles, bearing_degrees, ...restaurant } = seed;
     return { ...restaurant, ...position, distance_miles: distanceMiles(origin, position) };
-  });
+  }));
 }
 
 // Production adapter: supply API data here once /restaurants/nearby is ready.
 // Query: GET /restaurants/nearby?lat=<latitude>&lng=<longitude>&radius_m=<meters>
 // Only use place_id returned by Google, not the synthetic demo_place_* identifiers.
 export function normalizeApiRestaurants(results: ApiRestaurant[], origin: Coordinates): RestaurantView[] {
-  return results.map(restaurant => ({
+  return sortRestaurantsByDistance(results.map(restaurant => ({
     ...restaurant,
     distance_miles: distanceMiles(origin, { latitude: restaurant.latitude, longitude: restaurant.longitude }),
-  }));
+  })));
+}
+
+export function sortRestaurantsByDistance(restaurants: RestaurantView[]): RestaurantView[] {
+  return [...restaurants].sort((a, b) => a.distance_miles - b.distance_miles);
 }
 
 // One line for a map pin. API results have no category or price, and may have no rating.
@@ -68,4 +74,19 @@ export function restaurantRouteParams(r: RestaurantView) {
     journalStatus: r.journal_status ?? '',
     demoStatus: r.demo_status ?? '',
   };
+}
+
+// Fills in journal_status from the signed-in user's journal, because GET /restaurants/nearby
+// doesn't yet (backend TODO). An entry wins; otherwise the restaurant keeps what it had (null
+// from the API, or the demo value in mock mode). Returns the same array when nothing changes.
+export function withJournalStatus(
+  restaurants: RestaurantView[],
+  entries: JournalEntry[],
+): RestaurantView[] {
+  if (entries.length === 0) return restaurants;
+  const statusById = new Map(entries.map(e => [e.place_id, e.status]));
+  return restaurants.map(r => {
+    const status = statusById.get(r.place_id);
+    return status && status !== r.journal_status ? { ...r, journal_status: status } : r;
+  });
 }
