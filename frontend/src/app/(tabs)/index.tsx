@@ -11,6 +11,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 
 import {
+  AppState,
   Alert,
   StyleSheet,
   View,
@@ -50,7 +51,7 @@ export default function MapScreen() {
     fallBackToDefaultLocation,
   } = useSearchRadius();
   const router = useRouter();
-  const [profileVisible, setProfileVisible] = useState(false); 
+  const [profileVisible, setProfileVisible] = useState(false);
   const [distanceMenuVisible, setDistanceMenuVisible] = useState(false);
 
   const [customModalVisible, setCustomModalVisible] = useState(false);
@@ -137,22 +138,80 @@ export default function MapScreen() {
     if (locationReady) animateMapTo(userLocation);
   }, [locationReady, userLocation, distance]);
 
+
   const recenterMap = async () => {
-    if (!hasLocationPermission) {
-      animateMapTo(userLocation);
-      return;
-    }
     try {
-      const current = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
-      const center = { latitude: current.coords.latitude, longitude: current.coords.longitude };
+      // NEW: Check current permissions each time.
+      // Do not rely on the previous hasLocationPermission state.
+      const [permission, servicesEnabled] = await Promise.all([
+        Location.getForegroundPermissionsAsync(),
+        Location.hasServicesEnabledAsync(),
+      ]);
+
+      const gpsAvailable =
+        permission.granted && servicesEnabled;
+
+      // CHANGED: Update the MapView's location permission state.
+      setHasLocationPermission(gpsAvailable);
+
+      if (!gpsAvailable) {
+        // CHANGED: Preserve demo fallback behavior.
+        fallBackToDefaultLocation();
+        setLocationReady(true);
+
+        animateMapTo(FALLBACK_LOCATION);
+        return;
+      }
+
+      // CHANGED: Retrieve GPS after confirming permissions.
+      const current = await Location.getCurrentPositionAsync({
+        accuracy: Location.Accuracy.Balanced,
+      });
+
+      const center = {
+        latitude: current.coords.latitude,
+        longitude: current.coords.longitude,
+      };
+
+      // Update shared coordinates used by Map and Search.
       setUserLocation(center);
       setLocationReady(true);
+
+      // Recenter while preserving the selected search radius.
       animateMapTo(center);
     } catch (error) {
       console.warn('Unable to refresh location:', error);
-      animateMapTo(userLocation);
+
+      // CHANGED: Keep the demo functional when GPS fails.
+      fallBackToDefaultLocation();
+      setLocationReady(true);
+      animateMapTo(FALLBACK_LOCATION);
     }
   };
+
+
+const appState = useRef(AppState.currentState);
+
+useEffect(() => {
+  const subscription = AppState.addEventListener(
+    'change',
+    (nextState) => {
+      const wasAway =
+        appState.current === 'background' ||
+        appState.current === 'inactive';
+
+      if (wasAway && nextState === 'active') {
+        void recenterMap();
+      }
+
+      appState.current = nextState;
+    }
+  );
+
+  return () => {
+    subscription.remove();
+  };
+}, [recenterMap]);
 
   // Apply a custom radius.
   const applyCustomDistance = () => {
@@ -216,14 +275,14 @@ export default function MapScreen() {
       </MapView>
 
       <Pressable
-  style={[styles.recenterButton, { bottom: insets.bottom + 21 }]}
-  onPress={() => void recenterMap()}
-  accessibilityRole="button"
-  accessibilityLabel="Recenter map on your location and search radius"
->
-  {/* CHANGED: Use a properly centered vector icon. */}
-  <Ionicons name="locate-outline" size={30} color="#42baff" />
-</Pressable>
+        style={[styles.recenterButton, { bottom: insets.bottom + 21 }]}
+        onPress={() => void recenterMap()}
+        accessibilityRole="button"
+        accessibilityLabel="Recenter map on your location and search radius"
+      >
+        {/* CHANGED: Use a properly centered vector icon. */}
+        <Ionicons name="locate-outline" size={30} color="#42baff" />
+      </Pressable>
 
       {/* SEARCH AND PROFILE CONTROLS */}
 
@@ -251,8 +310,14 @@ export default function MapScreen() {
         </Pressable>
       </View>
 
-      {/* NEW: Profile modal displays the signed-in or signed-out state. */}
-      <ProfileModal visible={profileVisible} onClose={() => setProfileVisible(false)} />
+      <ProfileModal
+        visible={profileVisible}
+        onClose={() => setProfileVisible(false)}
+
+        onLocationEnabled={() => {
+          void recenterMap();
+        }}
+      />
 
       {/* SEARCH RADIUS DROPDOWN */}
 
