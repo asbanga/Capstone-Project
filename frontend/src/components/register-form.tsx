@@ -94,6 +94,8 @@ export function RegisterForm({ onSubmit, isLoading, error, onLogIn }: Props) {
               onChangeText={setPassword}
               error={fieldErrors.password}
               secureTextEntry
+              autoCapitalize="none"
+              autoCorrect={false}
               autoComplete="new-password"
               textContentType="newPassword"
               returnKeyType="next"
@@ -107,6 +109,8 @@ export function RegisterForm({ onSubmit, isLoading, error, onLogIn }: Props) {
               onChangeText={setConfirm}
               error={fieldErrors.confirm}
               secureTextEntry
+              autoCapitalize="none"
+              autoCorrect={false}
               autoComplete="new-password"
               textContentType="newPassword"
               returnKeyType="go"

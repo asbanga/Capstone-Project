@@ -71,6 +71,8 @@ export function LoginForm({ onSubmit, isLoading, error, onCreateAccount }: Props
               onChangeText={setPassword}
               error={fieldErrors.password}
               secureTextEntry
+              autoCapitalize="none"
+              autoCorrect={false}
               autoComplete="current-password"
               textContentType="password"
               returnKeyType="go"
