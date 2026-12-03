@@ -42,6 +42,20 @@ is null and `/restaurants/photo` returns 404. Unset means on.
 The server logs a warning at startup for each cheap setting, and `/api/v1/health` shows
 both. **The showcase backend must run `enterprise` with photos on.**
 
+### Call limits
+
+Every Google call (Nearby Search or a photo) is counted. Past either limit, the backend
+doesn't call Google; it returns `503 { "error": "..." }`, which the app shows as a message.
+This stops a buggy client (for example, a fetch on every render) from draining the key.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `PLACES_PER_MINUTE_LIMIT` | 20 | Google calls in any 60 seconds |
+| `PLACES_DAILY_LIMIT` | 300 | Google calls per day; resets at midnight Central |
+
+`/api/v1/health` shows `places_calls_today` and `places_calls_last_minute` without calling
+Google. Counts live in memory and reset when the server restarts or redeploys.
+
 ## Local database (Docker)
 
 Requires [Docker Desktop](https://www.docker.com/products/docker-desktop/), running.

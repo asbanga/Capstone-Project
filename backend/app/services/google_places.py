@@ -5,6 +5,7 @@ import hashlib
 import httpx
 
 from app.config import settings
+from app.services.places_budget import budget
 
 BASE = "https://places.googleapis.com/v1"
 NEARBY_URL = f"{BASE}/places:searchNearby"
@@ -75,9 +76,11 @@ async def search_nearby(lat: float, lng: float, radius_m: float) -> list[dict]:
             }
         },
     }
+    headers = _headers(field_mask())
+    budget.take("nearby")  # raises PlacesLimitReached before any Google call
     try:
         async with httpx.AsyncClient(timeout=10) as client:
-            resp = await client.post(NEARBY_URL, json=body, headers=_headers(field_mask()))
+            resp = await client.post(NEARBY_URL, json=body, headers=headers)
             resp.raise_for_status()
     except httpx.HTTPError as exc:
         raise PlacesError(f"Google Places request failed: {exc}") from exc
@@ -88,10 +91,12 @@ async def search_nearby(lat: float, lng: float, radius_m: float) -> list[dict]:
 async def fetch_photo(photo_name: str, max_width_px: int = 400) -> tuple[bytes, str]:
     """Download a photo by its resource name. Returns (bytes, content_type)."""
     url = f"{BASE}/{photo_name}/media"
+    headers = _headers()
+    budget.take("photo")  # raises PlacesLimitReached before any Google call
     try:
         async with httpx.AsyncClient(timeout=10, follow_redirects=True) as client:
             resp = await client.get(
-                url, params={"maxWidthPx": max_width_px}, headers=_headers()
+                url, params={"maxWidthPx": max_width_px}, headers=headers
             )
             resp.raise_for_status()
     except httpx.HTTPError as exc:

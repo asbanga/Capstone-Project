@@ -9,6 +9,7 @@ from starlette.exceptions import HTTPException
 from app.config import settings
 from app.routers import auth, journal, restaurants
 from app.services import google_places
+from app.services.places_budget import budget
 
 
 @asynccontextmanager
@@ -28,6 +29,7 @@ def health():
         "status": "ok",
         "places_data_tier": settings.places_data_tier,
         "places_photos": settings.places_photos,
+        **budget.status(),
     }
 
 api.include_router(auth.router) 

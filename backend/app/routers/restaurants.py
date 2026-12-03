@@ -6,6 +6,7 @@ from app.config import settings
 from app.schemas import NearbyResponse, Restaurant
 from app.services import google_places
 from app.services.google_places import PlacesError
+from app.services.places_budget import PlacesLimitReached
 
 router = APIRouter(prefix="/restaurants", tags=["restaurants"])
 
@@ -50,6 +51,8 @@ async def nearby(
 ):
     try:
         places = await google_places.search_nearby(lat, lng, radius_m)
+    except PlacesLimitReached as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
     except PlacesError:
         raise HTTPException(status_code=502, detail="Could not load restaurants right now")
     results = [r for p in places if (r := _to_restaurant(p, request))]
@@ -66,6 +69,8 @@ async def photo(name: str = Query()):
         raise HTTPException(status_code=400, detail="Invalid photo name")
     try:
         data, content_type = await google_places.fetch_photo(name)
+    except PlacesLimitReached as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
     except PlacesError:
         raise HTTPException(status_code=502, detail="Could not load photo")
     return Response(

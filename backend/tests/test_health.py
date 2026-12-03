@@ -14,6 +14,10 @@ def test_health(monkeypatch):
         "status": "ok",
         "places_data_tier": "enterprise",
         "places_photos": True,
+        "places_calls_today": 0,
+        "places_daily_limit": 300,
+        "places_calls_last_minute": 0,
+        "places_per_minute_limit": 20,
     }
 
 
