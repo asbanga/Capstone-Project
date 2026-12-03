@@ -14,6 +14,7 @@ import {
   Alert,
   Image,
   KeyboardAvoidingView,
+  Linking, // NEW: Open the browser and the device's mapping application.
   Modal,
   Platform,
   Pressable,
@@ -165,8 +166,54 @@ export default function RestaurantScreen() {
   const phone = typeof params.phone === 'string' ? params.phone : '';
   const address = typeof params.address === 'string' ? params.address : '';
   const distance = typeof params.distance === 'string' ? params.distance : '';
-  const website = typeof params.website === 'string' ? params.website : '';
   const imageUrl = typeof params.imageUrl === 'string' ? params.imageUrl : '';
+
+  // NEW: The nearby API does not provide a website/menu URL yet.
+  // Search by restaurant name instead of inventing a link or an endpoint.
+  const openWebsiteSearch = async () => {
+    if (!restaurantName || restaurantName === 'Restaurant Name') {
+      Alert.alert('Restaurant unavailable', 'No restaurant name was provided.');
+      return;
+    }
+
+    const query = encodeURIComponent(`${restaurantName} menu website`);
+    try {
+      await Linking.openURL(`https://www.google.com/search?q=${query}`);
+    } catch (error) {
+      console.warn('Unable to open browser search:', error);
+      Alert.alert('Cannot open browser', 'Please check your browser settings.');
+    }
+  };
+
+  // NEW: Use the address from the nearby API, falling back to the restaurant name.
+  const openMaps = async () => {
+    const destination = address.trim() || restaurantName;
+    if (!destination || destination === 'Restaurant Name') {
+      Alert.alert('Location unavailable', 'No restaurant location was provided.');
+      return;
+    }
+
+    const query = encodeURIComponent(destination);
+    const url = Platform.OS === 'ios'
+      ? `https://maps.apple.com/?q=${query}`
+      : `geo:0,0?q=${query}`;
+
+    try {
+      await Linking.openURL(url);
+    } catch (error) {
+      // NEW: On Android, use a web Maps URL if no handler accepts geo: URLs.
+      if (Platform.OS === 'android') {
+        try {
+          await Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${query}`);
+          return;
+        } catch (fallbackError) {
+          console.warn('Unable to open Maps fallback:', fallbackError);
+        }
+      }
+      console.warn('Unable to open Maps:', error);
+      Alert.alert('Cannot open Maps', 'No compatible maps application was found.');
+    }
+  };
 
   const statusLabel = status ? STATUS_LABELS[status] : NOT_IN_JOURNAL;
   const statusColor = status ? STATUS_COLORS[status] : NOT_IN_JOURNAL_COLOR;
@@ -217,39 +264,51 @@ export default function RestaurantScreen() {
               ) : (
                 <View style={styles.imagePlaceholder}>
                   <Text style={styles.imagePlaceholderIcon}>⌂</Text>
-                  <Text style={styles.imagePlaceholderText}>Restaurant photo</Text>
+                  <Text style={styles.imagePlaceholderText}>Restaurant Photo</Text>
                 </View>
               )}
             </View>
 
             <View style={styles.detailsColumn}>
               <View style={styles.ratingRow}>
-                <Text style={styles.ratingValue}>{rating || '—'}</Text>
+                <Text style={styles.ratingValue}>{rating || 'Rating:'}</Text>
                 <Text style={styles.stars}>{rating ? '★★★★★' : '☆☆☆☆☆'}</Text>
               </View>
-              <Text style={styles.detailText}>Price: {price || '—'}</Text>
-              <Text style={styles.phoneText}>{phone || 'Phone unavailable'}</Text>
+              <Text style={styles.detailText}>Price: {price || '?'}</Text>
+              <Text style={styles.phoneText}>{phone || 'Phone Unavailable'}</Text>
             </View>
           </View>
 
           {/* Address and website rows use matching compact heights and centered text. */}
           <View style={styles.contactCard}>
-            <View style={styles.addressRow}>
+            {/* CHANGED: Address opens Apple Maps (iOS) or the Android maps handler.
+                If the API address is empty, search for the restaurant name. */}
+            <Pressable
+              style={styles.addressRow}
+              onPress={() => void openMaps()}
+              accessibilityRole="button"
+              accessibilityLabel={`Find ${restaurantName} in Maps`}
+            >
               <View style={styles.addressTextContainer}>
                 <Text style={styles.addressText}>
-                  {address || 'Address unavailable'}
+                  {address || 'Find Restaurant in Maps ↗'}
                 </Text>
               </View>
               {distance ? (
                 <Text style={styles.distanceText}>{distance} Mi.</Text>
               ) : null}
-            </View>
+            </Pressable>
             <View style={styles.contactDivider} />
-            <View style={styles.websiteRow}>
-              <Text style={styles.websiteText}>
-                {website || 'Website unavailable'}
-              </Text>
-            </View>
+            {/* CHANGED: No website field is in the current API contract.
+                Always open a browser search for the restaurant's name. */}
+            <Pressable
+              style={styles.websiteRow}
+              onPress={() => void openWebsiteSearch()}
+              accessibilityRole="button"
+              accessibilityLabel={`Search for ${restaurantName} Website`}
+            >
+              <Text style={styles.websiteText}>Find Website ↗</Text>
+            </Pressable>
           </View>
 
           {/* JOURNAL: nothing is saved until Save. Hidden if there's no placeId to save under. */}
@@ -270,18 +329,32 @@ export default function RestaurantScreen() {
 
               <View style={styles.journalSection}>
                 <Text style={styles.sectionLabel}>Journal</Text>
-                <TextInput
-                  value={notes}
-                  onChangeText={setNotes}
-                  editable={canEdit}
-                  style={[styles.journalInput, !canEdit && styles.disabled]}
-                  placeholder="Add your notes about this restaurant..."
-                  placeholderTextColor="#888888"
-                  multiline
-                  textAlignVertical="top"
-                  maxLength={5000}
-                  accessibilityLabel="Journal notes"
-                />
+                {/* NEW: The counter has its own footer inside the bordered journal box.
+                    This guarantees that the notes cannot overlap the counter. */}
+                <View style={styles.journalInputContainer}>
+                  <TextInput
+                    value={notes}
+                    onChangeText={setNotes}
+                    editable={canEdit}
+                    style={[styles.journalInput, !canEdit && styles.disabled]}
+                    placeholder="Write about your experience... What did you order? Did you like it? Anything you want to remember?"
+                    placeholderTextColor="#888888"
+                    multiline
+                    textAlignVertical="top"
+                    maxLength={5000}
+                    accessibilityLabel="Journal notes"
+                  />
+                  {/* NEW: Live character count in the lower-right corner. */}
+                  <Text
+                    style={[
+                      styles.characterCounter,
+                      notes.length >= 5000 && styles.characterCounterLimit,
+                    ]}
+                    accessibilityLabel={`${notes.length} of 5000 characters used`}
+                  >
+                    {notes.length.toLocaleString()} / 5,000
+                  </Text>
+                </View>
               </View>
 
               <Pressable
@@ -318,7 +391,7 @@ export default function RestaurantScreen() {
                     disabled={!canEdit}
                     accessibilityRole="button"
                   >
-                    <Text style={styles.removeButtonText}>Remove from journal</Text>
+                    <Text style={styles.removeButtonText}>Remove From Journal</Text>
                   </Pressable>
                 ) : null}
               </View>
@@ -492,7 +565,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   addressText: {
-    color: '#ffffff',
+    color: '#42baff',
     fontSize: 13,
     lineHeight: 18,
   },
@@ -509,7 +582,7 @@ const styles = StyleSheet.create({
   websiteRow: {
     minHeight: 42,
     justifyContent: 'center',
-    alignItems: 'center',
+    alignItems: 'flex-start', 
     paddingHorizontal: 10,
     paddingVertical: 5,
   },
@@ -517,7 +590,7 @@ const styles = StyleSheet.create({
     color: '#42baff',
     fontSize: 13,
     fontWeight: '600',
-    textAlign: 'center',
+    textAlign: 'left',
   },
   journalSection: {
     gap: 7,
@@ -527,15 +600,33 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '600',
   },
-  journalInput: {
-    minHeight: 116,
+  journalInputContainer: {
     borderWidth: 1,
     borderColor: '#777777',
     borderRadius: 5,
+    backgroundColor: '#151515',
+    overflow: 'hidden',
+  },
+  journalInput: {
+    minHeight: 116,
     color: '#ffffff',
     fontSize: 14,
-    padding: 11,
-    backgroundColor: '#151515',
+    paddingHorizontal: 11,
+    paddingTop: 11,
+    paddingBottom: 5,
+    backgroundColor: 'transparent',
+  },
+  characterCounter: {
+    alignSelf: 'flex-end',
+    color: '#888888',
+    fontSize: 12,
+    fontWeight: '500',
+    marginRight: 11,
+    marginBottom: 9,
+    marginTop: 3,
+  },
+  characterCounterLimit: {
+    color: '#f87171',
   },
   statusButton: {
     minHeight: 44,
