@@ -94,7 +94,6 @@ export function LoginForm({ onSubmit, isLoading, error, onCreateAccount }: Props
 
 
 const styles = StyleSheet.create({
-  // CHANGED: Explicitly dark on Android and iOS.
   container: {
     flex: 1,
     backgroundColor: '#111111',

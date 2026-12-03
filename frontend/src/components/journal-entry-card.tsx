@@ -11,8 +11,6 @@ interface jorCardProps{
 }
 
 
-
-
 export default function JournalEntryCard({resturant} : jorCardProps){
     return(
         <View style = {styles.jorCard}>

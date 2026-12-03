@@ -17,7 +17,6 @@ import { AppThemeOverride } from '@/hooks/use-theme';
 export default function AuthLayout() {
   const router = useRouter();
 
-  // NEW: Consistent back button for Android and iOS.
   const renderBackButton = (screen: 'login' | 'register') => (
     <Pressable
       style={styles.backButton}
