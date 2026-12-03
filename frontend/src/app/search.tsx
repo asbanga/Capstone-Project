@@ -6,6 +6,7 @@ import {
 import { Stack, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNearby } from '@/context/nearby-restaurants-context';
+import { isMockApi } from '@/hooks/use-nearby-restaurants';
 import { restaurantRouteParams } from '@/services/restaurant-source';
 import type { RestaurantView } from '@/types/restaurant';
 import { DISTANCES, MAX_DISTANCE, useSearchRadius } from '@/context/SearchRadiusContext';
@@ -32,8 +33,8 @@ export default function SearchScreen() {
   const [customText, setCustomText] = useState(String(distance));
   const [recentIds, setRecentIds] = useState<string[]>([]);
 
-  // DEMO ONLY: The same dataset and distance values drive the map pins and search rows.
-  // Replace this with real restaurant results and saved user statuses later.
+  // The same shared results drive the map pins and these rows; journal_status comes from
+  // the signed-in user's journal (see nearby-restaurants-context.tsx).
   const matches = useMemo(() => restaurants.filter(restaurant =>
     restaurant.distance_miles <= distance &&
     (status === 'all' || (status === 'visited' ? restaurant.journal_status === 'tried' :
@@ -117,7 +118,9 @@ export default function SearchScreen() {
         ) : (
           matches.length === 0 && <Text style={styles.empty}>No restaurants match these filters.</Text>
         )}
-        <Text style={styles.demoFootnote}>Demo restaurant results · Statuses are demo values;</Text>
+        {isMockApi() && (
+          <Text style={styles.demoFootnote}>Demo restaurant results · Statuses are demo values</Text>
+        )}
       </ScrollView>
 
       {/* CHANGED: Two separate dropdown menus; distance updates the Map immediately. */}

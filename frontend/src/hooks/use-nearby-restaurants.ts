@@ -27,6 +27,9 @@ export type NearbyState = {
   error: string | null;
 };
 
+// USE_MOCK_API is on unless .env sets it to false (see app.config.ts).
+export const isMockApi = () => Constants.expoConfig?.extra?.useMockApi !== false;
+
 // 3 decimal places of latitude/longitude is about 110 m.
 export const roundCoordinate = (value: number) => Math.round(value * 1000) / 1000;
 
@@ -36,7 +39,7 @@ type Finished = { key: string; results: ApiRestaurant[]; error: string | null };
 const NO_RESULTS: ApiRestaurant[] = [];
 
 export function useNearbyRestaurants(origin: Coordinates | null, radiusMiles: number): NearbyState {
-  const useMock = Constants.expoConfig?.extra?.useMockApi !== false;
+  const useMock = isMockApi();
   const radiusM = radiusMetersFor(radiusMiles);
   const lat = origin ? roundCoordinate(origin.latitude) : null;
   const lng = origin ? roundCoordinate(origin.longitude) : null;

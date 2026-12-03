@@ -1,3 +1,4 @@
+import type { JournalEntry } from '@/api/types';
 import { DEMO_RESTAURANTS } from '@/data/demo-restaurants';
 import type { ApiRestaurant, Coordinates, RestaurantView } from '@/types/restaurant';
 
@@ -73,4 +74,19 @@ export function restaurantRouteParams(r: RestaurantView) {
     journalStatus: r.journal_status ?? '',
     demoStatus: r.demo_status ?? '',
   };
+}
+
+// Fills in journal_status from the signed-in user's journal, because GET /restaurants/nearby
+// doesn't yet (backend TODO). An entry wins; otherwise the restaurant keeps what it had (null
+// from the API, or the demo value in mock mode). Returns the same array when nothing changes.
+export function withJournalStatus(
+  restaurants: RestaurantView[],
+  entries: JournalEntry[],
+): RestaurantView[] {
+  if (entries.length === 0) return restaurants;
+  const statusById = new Map(entries.map(e => [e.place_id, e.status]));
+  return restaurants.map(r => {
+    const status = statusById.get(r.place_id);
+    return status && status !== r.journal_status ? { ...r, journal_status: status } : r;
+  });
 }

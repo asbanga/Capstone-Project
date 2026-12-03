@@ -30,6 +30,10 @@ import { useNearby } from '@/context/nearby-restaurants-context';
 import { describeRestaurant, MAX_MAP_PINS, restaurantRouteParams } from '@/services/restaurant-source';
 import ProfileModal from '@/components/profile-modal';
 import { DISTANCES, MAX_DISTANCE, FALLBACK_LOCATION, useSearchRadius } from '@/context/SearchRadiusContext';
+import { STATUS_COLORS } from '@/utils/journal-groups';
+
+// Pins match the journal's status colors (blue Visited, yellow Interested); red = not saved.
+const NOT_IN_JOURNAL_PIN = '#ef4444';
 
 // --------------------------------------------------
 // MAP SCREEN
@@ -194,14 +198,15 @@ export default function MapScreen() {
 
         {visiblePlaces.map((place) => (
           <Marker
-            key={place.place_id}
+            // Status in the key: Android often won't redraw a marker when only pinColor changes.
+            key={`${place.place_id}:${place.journal_status ?? 'none'}`}
             coordinate={{
               latitude: place.latitude,
               longitude: place.longitude,
             }}
             title={place.name}
             description={describeRestaurant(place)}
-            pinColor="#ef4444"
+            pinColor={place.journal_status ? STATUS_COLORS[place.journal_status] : NOT_IN_JOURNAL_PIN}
             // CHANGED: Open the same detail route as list results.
             onPress={() => router.push({ pathname: '/restaurant/[placeId]', params: restaurantRouteParams(place) })}
           />
