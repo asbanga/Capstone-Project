@@ -1,5 +1,24 @@
-// CONTRACT TYPES
-// Shapes from CapstoneAPIContract.pdf. Field names must match the contract exactly.
+/**
+ * API Contract Types
+ *
+ * Defines the shared TypeScript types used by the frontend to communicate
+ * with the backend. These definitions follow CapstoneAPIContract.pdf and
+ * must remain consistent with the backend's request and response formats.
+ *
+ * Responsibilities:
+ * - Define user and authentication response structures.
+ * - Represent restaurant information returned by nearby searches.
+ * - Define journal entries and their supported status values.
+ * - Describe API response structures used by the networking layer.
+ * - Provide a standardized error type for failed API requests.
+ *
+ * Property names match the backend's JSON fields and should not be renamed
+ * without updating the API contract and corresponding backend implementation.
+ *
+ * Some definitions account for differences between the documented contract
+ * and actual backend responses, such as nullable restaurant information and
+ * additional journal entry fields.
+ */
 
 export type User = {
   id: string;
@@ -7,14 +26,14 @@ export type User = {
   display_name: string;
 };
 
-// POST /auth/register and POST /auth/login both reply with this.
+// Both registration and login return user information and an access token.
 export type AuthResponse = {
   user: User;
   access_token: string;
 };
 
-// One restaurant from GET /restaurants/nearby. google_rating and photo_url can be null:
-// the backend sends null when Google has no rating or photo (the contract shows strings).
+// Represents a restaurant returned by GET /restaurants/nearby.
+// Google may not provide a rating or photo, so these fields accept null.
 export type Restaurant = {
   place_id: string;
   name: string;
@@ -26,16 +45,16 @@ export type Restaurant = {
   journal_status: JournalStatus | null;
 };
 
-// GET /restaurants/nearby replies with this.
 export type NearbyResponse = {
   results: Restaurant[];
 };
 
 export type JournalStatus = 'want_to_try' | 'tried';
 
-// One journal entry. `name` is a snapshot of the restaurant's name, saved with the entry
-// (the contract is being amended to add it). The backend also sends `created_at`, which
-// isn't in the contract and isn't used here.
+// Represents a saved journal entry associated with a specific restaurant.
+// The name is stored as a snapshot of the restaurant's name and is being
+// added to the API contract. The backend also returns created_at, which
+// the frontend does not currently use.
 export type JournalEntry = {
   id: string;
   place_id: string;
@@ -44,14 +63,13 @@ export type JournalEntry = {
   notes: string;
 };
 
-// GET /journal replies with this.
 export type JournalListResponse = {
   entries: JournalEntry[];
 };
 
-// Thrown by the API client for any failed request. `message` is the backend's
-// { "error": "..." } text when there is one. `status` is 0 when no response came back
-// (offline, wrong API_BASE_URL, or timeout).
+// Standardizes API failures for handling throughout the frontend.
+// The message contains the backend's error text when available.
+// Status 0 indicates a network failure, timeout, or unreachable server.
 export class ApiError extends Error {
   status: number;
 

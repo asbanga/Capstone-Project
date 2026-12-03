@@ -1,94 +1,93 @@
-import { View, StyleSheet} from "react-native";
+import { View, StyleSheet } from "react-native";
 import Ionicons from '@expo/vector-icons/Ionicons';
 
-
-
-
-function fullstar(){
-     return(
+function fullstar() {
+    return (
         <View>
-            <Ionicons style = {{textAlign: 'center', top: 5
+            <Ionicons style={{
+                textAlign: 'center', top: 5
             }} name="star" size={20} color={'#2d2faf86'}></Ionicons>
         </View>
     )
 }
 
-function halfstar(){
-     return(
+function halfstar() {
+    return (
         <View>
-            <Ionicons style = {{textAlign: 'center', top: 5
+            <Ionicons style={{
+                textAlign: 'center', top: 5
             }} name="star-half-outline" size={20} color={'#2d2faf86'}></Ionicons>
         </View>
     )
 }
 
-const rating = (value : number) => {
-    if(value >= 0.5 && value < 1){
-        return(
-            <View style = {styles.container}>
+const rating = (value: number) => {
+    if (value >= 0.5 && value < 1) {
+        return (
+            <View style={styles.container}>
                 {halfstar()}
             </View>
         )
     }
-    if(value >= 1 && value < 1.5){
-        return(
-            <View style = {styles.container}>
+    if (value >= 1 && value < 1.5) {
+        return (
+            <View style={styles.container}>
                 {fullstar()}
             </View>
         )
     }
-    if(value >= 1.5 && value < 2){
-        return(
-            <View style = {styles.container}>
+    if (value >= 1.5 && value < 2) {
+        return (
+            <View style={styles.container}>
                 {fullstar()}{halfstar()}
             </View>
         )
     }
-    if(value >= 2 && value < 2.5){
-        return(
-            <View style = {styles.container}>
+    if (value >= 2 && value < 2.5) {
+        return (
+            <View style={styles.container}>
                 {fullstar()}{fullstar()}
             </View>
         )
     }
-    if(value >= 2.5 && value < 3){
-        return(
-            <View style = {styles.container}>
+    if (value >= 2.5 && value < 3) {
+        return (
+            <View style={styles.container}>
                 {fullstar()} {fullstar()} {halfstar()}
             </View>
         )
     }
-    if(value >= 3 && value < 3.5){
-        return(
-            <View style = {styles.container}>
+    if (value >= 3 && value < 3.5) {
+        return (
+            <View style={styles.container}>
                 {fullstar()} {fullstar()} {fullstar()}
             </View>
         )
     }
-    if(value >= 3.5 && value < 4){
-        return(
-            <View style = {styles.container}>
+    if (value >= 3.5 && value < 4) {
+        return (
+            <View style={styles.container}>
                 {fullstar()} {fullstar()} {fullstar()} {halfstar()}
             </View>
         )
     }
-    if(value >= 4 && value < 4.5){
-        return(
-            <View style = {styles.container}>
+    if (value >= 4 && value < 4.5) {
+        return (
+            <View style={styles.container}>
                 {fullstar()} {fullstar()} {fullstar()} {fullstar()}
             </View>
         )
     }
-    if(value >= 4.5 && value < 5){
-        return(
-            <View style = {styles.container}>
+    if (value >= 4.5 && value < 5) {
+        return (
+            <View style={styles.container}>
                 {fullstar()} {fullstar()} {fullstar()} {fullstar()} {halfstar()}
             </View>
         )
     }
-    if(value >= 5){
-        return(
-            <View style = {styles.container}>
+    if (value >= 5) {
+        return (
+            <View style={styles.container}>
                 {fullstar()} {fullstar()} {fullstar()} {fullstar()} {fullstar()}
             </View>
         )

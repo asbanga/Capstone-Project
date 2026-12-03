@@ -1,8 +1,28 @@
-// JOURNAL SCREEN
-// The signed-in user's journal entries from GET /journal (through useJournal), grouped
-// A–Z with a search box. Reloads every time the tab comes into view, so edits made on
-// the restaurant screen show up. Tapping an entry opens restaurant/[placeId], which is
-// the only place entries are added, changed, or removed. New entries start from the map.
+/**
+ * Journal Screen
+ *
+ * Displays the signed-in user's saved restaurant journal entries,
+ * retrieved from the backend through the useJournal hook.
+ *
+ * Responsibilities:
+ * - Retrieve and display account-specific journal entries.
+ * - Refresh journal data whenever the tab receives focus.
+ * - Filter entries by restaurant name using the search field.
+ * - Organize matching restaurants into alphabetical groups.
+ * - Display each restaurant's current journal status.
+ * - Navigate to restaurant details for viewing or editing an entry.
+ * - Handle loading, error, empty-journal, and signed-out states.
+ *
+ * Journal entries are created, updated, and deleted from the
+ * restaurant details screen rather than directly from this tab.
+ *
+ * The restaurant details route receives the selected place_id and
+ * restaurant name. Other restaurant information is not included
+ * because the API does not provide a single-restaurant lookup endpoint.
+ *
+ * SafeAreaView keeps the screen header below system status bars and
+ * display cutouts on Android and iOS.
+ */
 
 import { useCallback, useMemo, useState } from 'react';
 import {
@@ -23,10 +43,6 @@ import type { JournalEntry } from '@/api/types';
 import { useJournal } from '@/hooks/use-journal';
 import { groupEntriesByLetter, STATUS_COLORS, STATUS_LABELS } from '@/utils/journal-groups';
 
-// --------------------------------------------------
-// MAIN SCREEN
-// --------------------------------------------------
-
 export default function MyListScreen() {
   const { entries, loading, error, signedIn, reload } = useJournal();
   const [searchQuery, setSearchQuery] = useState('');
@@ -42,8 +58,8 @@ export default function MyListScreen() {
     [entries, searchQuery],
   );
 
-  // The restaurant screen finds this entry in the journal by placeId. Only the name
-  // can be passed along: there's no endpoint to look up the rest of a restaurant's details.
+    // Journal entries contain the place ID and saved restaurant name, but not
+  // the full restaurant details needed to populate every field on the next screen.
   const openEntry = (entry: JournalEntry) => {
     Keyboard.dismiss();
     router.push({
@@ -52,7 +68,7 @@ export default function MyListScreen() {
     });
   };
 
-  // What goes under the header when there are no entries to list.
+  // Select the appropriate screen state before rendering the journal list.
   let message: React.ReactNode = null;
   if (!signedIn && !loading) {
     message = (
@@ -96,8 +112,6 @@ export default function MyListScreen() {
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
 
-      {/* HEADER */}
-
       <View style={styles.header}>
         <Pressable
           style={styles.backButton}
@@ -135,8 +149,7 @@ export default function MyListScreen() {
         )}
       </View>
 
-      {/* ADD NEW ENTRY: entries start from a restaurant on the map */}
-
+      {/* New entries begin by selecting a restaurant from the Map screen. */}
       {signedIn && (
         <Pressable
           style={styles.addButton}
@@ -146,8 +159,6 @@ export default function MyListScreen() {
           <Text style={styles.addButtonText}>Find a restaurant on the map</Text>
         </Pressable>
       )}
-
-      {/* JOURNAL LIST */}
 
       {message ?? (
         <FlatList
@@ -162,8 +173,6 @@ export default function MyListScreen() {
           }
           renderItem={({ item: [letter, group] }) => (
             <View style={styles.groupContainer}>
-
-              {/* DECORATIVE ALPHABET INDICATOR */}
 
               <View style={styles.sectionHeader}>
                 <View style={styles.sectionDash} />
@@ -194,18 +203,12 @@ export default function MyListScreen() {
   );
 }
 
-// --------------------------------------------------
-// STYLES
-// --------------------------------------------------
-
 const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#111111',
     paddingHorizontal: 10,
   },
-
-  // Header
 
   header: {
     flexDirection: 'row',
@@ -265,8 +268,6 @@ const styles = StyleSheet.create({
     fontSize: 20,
   },
 
-  // Add entry button
-
   addButton: {
     height: 40,
     borderWidth: 1,
@@ -284,8 +285,6 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
 
-  // Journal list
-
   listContent: {
     paddingBottom: 30,
   },
@@ -293,8 +292,6 @@ const styles = StyleSheet.create({
   groupContainer: {
     marginBottom: 12,
   },
-
-  // Alphabet indicator
 
   sectionHeader: {
     flexDirection: 'row',
@@ -318,8 +315,6 @@ const styles = StyleSheet.create({
     backgroundColor: '#777777',
     opacity: 0.7,
   },
-
-  // Journal entries
 
   restaurantItem: {
     minHeight: 42,
@@ -351,8 +346,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '600',
   },
-
-  // Loading, empty, error, and signed-out messages
 
   emptyContainer: {
     padding: 24,

@@ -1,11 +1,26 @@
-// API CLIENT
-// Shared fetch wrapper. Every request in src/api/* goes through apiRequest().
-// Reads the API base URL from Constants.expoConfig.extra.apiBaseUrl (set in app.config.ts).
-// Adds the Authorization header when an access token is available.
-// Handles JSON responses and the standard { "error": "..." } error format.
-//
-// This file should contain request/network logic only.
-// Do not put UI code here.
+/**
+ * Shared API Client
+ *
+ * Provides a centralized HTTP request handler for all backend API calls.
+ * API modules use apiRequest() to communicate with the server.
+ *
+ * Responsibilities:
+ * - Retrieve the API base URL from Expo configuration (app.config.ts).
+ * - Attach stored authentication tokens to authorized requests.
+ * - Serialize request bodies and parse JSON responses.
+ * - Enforce a 10-second timeout on network requests.
+ * - Convert unsuccessful responses into standardized ApiError objects.
+ * - Notify the authentication context when an authenticated request
+ *   receives a 401 Unauthorized response.
+ *
+ * The authentication context registers an unauthorized callback to
+ * avoid introducing a circular dependency between API networking
+ * and authentication state management.
+ *
+ * This module handles networking only. UI behavior, authentication
+ * state, and individual API endpoint definitions live elsewhere.
+ */
+
 import Constants from 'expo-constants';
 
 import { ApiError } from '@/api/types';
@@ -21,8 +36,8 @@ function getBaseUrl(): string {
   return url;
 }
 
-// Called when an authenticated request comes back 401 (expired or revoked token).
-// The auth context registers its logout here, so this file doesn't depend on it.
+// AuthContext registers a callback here to handle expired or revoked tokens
+// without requiring the API client to import authentication state directly.
 let onUnauthorized: (() => void) | null = null;
 
 export function setUnauthorizedHandler(handler: (() => void) | null): void {
@@ -32,7 +47,7 @@ export function setUnauthorizedHandler(handler: (() => void) | null): void {
 type RequestOptions = {
   method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
   body?: unknown;
-  // false for login and register, which don't send a token.
+  // Authentication endpoints explicitly disable token attachment.
   auth?: boolean;
 };
 

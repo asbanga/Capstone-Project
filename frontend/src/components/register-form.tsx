@@ -1,4 +1,19 @@
-// src/components/register-form.tsx
+/**
+ * Registration Form
+ *
+ * Provides the input fields and validation required to create a new account.
+ * Collects a display name, email, password, and password confirmation.
+ *
+ * Responsibilities:
+ * - Validate user input against backend registration requirements.
+ * - Display field-specific validation and server errors.
+ * - Manage keyboard navigation between form fields.
+ * - Disable inputs and display loading feedback during submission.
+ *
+ * Account creation and navigation are handled by the parent
+ * RegisterScreen through callback properties.
+ */
+
 import { useRef, useState, type ComponentRef } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -7,14 +22,13 @@ import { FormError } from '@/components/form-error';
 import { PrimaryButton } from '@/components/primary-button';
 import { TextField } from '@/components/text-field';
 import { ThemedText } from '@/components/themed-text';
-//import { ThemedView } from '@/components/themed-view';
 import { View } from 'react-native';
 import { Spacing } from '@/constants/theme';
 
 type Props = {
   onSubmit: (email: string, password: string, displayName: string) => void;
   isLoading: boolean;
-  error: string | null;           // from the server, e.g. "An account with that email already exists"
+  error: string | null;
   onLogIn: () => void;
 };
 
@@ -51,7 +65,6 @@ export function RegisterForm({ onSubmit, isLoading, error, onLogIn }: Props) {
   }
 
   return (
-    //<ThemedView style={styles.container}>
     <View style={styles.container}>
       <SafeAreaView style={styles.container}>
         <KeyboardAvoidingView
@@ -128,7 +141,6 @@ export function RegisterForm({ onSubmit, isLoading, error, onLogIn }: Props) {
         </KeyboardAvoidingView>
       </SafeAreaView>
     </View>
-    //</ThemedView>
   );
 }
 
@@ -147,5 +159,3 @@ const styles = StyleSheet.create({
     padding: Spacing.four,
   },
 });
-
-

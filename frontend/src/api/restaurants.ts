@@ -1,16 +1,32 @@
-// RESTAURANT API
-// API functions for:
-// GET /restaurants/nearby
-//
-// See the API contract for the request and response shapes.
-//
-// This file should contain API functions only.
-// Do not put UI code here.
+/**
+ * Restaurant API
+ *
+ * Provides API functions for retrieving nearby restaurants from the backend.
+ * Restaurant information is obtained through the Google Places integration
+ * managed by the backend.
+ *
+ * Endpoints:
+ * - GET /restaurants/nearby — Retrieves restaurants within a specified
+ *   radius of the provided geographic coordinates.
+ *
+ * The endpoint accepts latitude, longitude, and a search radius in meters.
+ * These parameters are serialized into the request URL using URLSearchParams.
+ *
+ * Authentication tokens are included when available. Although the endpoint
+ * does not currently require authentication, the backend may use the token
+ * to populate account-specific journal_status values in future responses.
+ *
+ * Request and response types follow the API contract. This module handles
+ * restaurant API requests; data normalization, filtering, and presentation
+ * are handled elsewhere in the application.
+ */
+
+
 import { apiRequest } from '@/api/client';
 import type { NearbyResponse } from '@/api/types';
 
-// Sends the token when there is one. The backend doesn't require it yet, but it will
-// need it to fill in journal_status for the signed-in user.
+// Include an available authentication token so the backend can eventually
+// return journal_status values associated with the signed-in user.
 export function fetchNearbyRestaurants(
   lat: number,
   lng: number,

@@ -1,4 +1,24 @@
-// src/app/(auth)/login.tsx
+/**
+ * Login Screen
+ *
+ * Connects the login form to the application's authentication system
+ * and manages the login process.
+ *
+ * Responsibilities:
+ * - Display the reusable LoginForm component.
+ * - Submit user credentials through AuthContext.
+ * - Track loading and error states during authentication.
+ * - Navigate to the main application after a successful login.
+ * - Provide navigation to the account registration screen.
+ *
+ * AuthContext handles the authentication request and session
+ * management, while LoginForm handles user input and presentation.
+ *
+ * Because the application does not currently use protected routes
+ * to redirect authenticated users automatically, this screen
+ * explicitly navigates to the Map tab after successful login.
+ */
+
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 

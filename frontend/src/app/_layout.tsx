@@ -1,14 +1,27 @@
-// ROOT LAYOUT
-// Replaces scaffold A's AppNavigator. Every file in src/app/ is a route.
-//
-// TODO: Switch between:
-// 1. Authentication screens, (auth)/, when the user is not logged in.
-// 2. Main application screens, (tabs)/ and the pushed screens below, when logged in.
-// Wrap the Stack in the AuthProvider from src/context/auth-context.tsx and use
-// <Stack.Protected guard={...}> around each group. Until auth exists, every route is
-// reachable so screens can be built against sample data.
-//
-// Do not put API request logic in this file.
+/**
+ * Root Application Layout
+ *
+ * Defines the application's primary navigation stack and initializes
+ * the shared providers required by its screens.
+ *
+ * Responsibilities:
+ * - Initialize AuthProvider for user authentication and session state.
+ * - Apply the system's light or dark theme to the navigation stack.
+ * - Share search radius and location coordinates through SearchRadiusProvider.
+ * - Share nearby restaurant data through NearbyRestaurantsProvider.
+ * - Register the main tabs, authentication screens, search screen, and
+ *   restaurant details route.
+ *
+ * Expo Router automatically registers screens based on files in src/app/.
+ * The (tabs) route group serves as the application's initial destination.
+ *
+ * Authentication state is managed by AuthProvider, but navigation routes
+ * are not currently restricted using Stack.Protected. Screens handle
+ * authentication requirements individually where needed.
+ *
+ * API requests and screen-specific behavior are managed by their
+ * respective services, contexts, and components.
+ */
 
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { useColorScheme } from 'react-native';
@@ -17,7 +30,6 @@ import { AuthProvider } from '@/context/auth-context';
 import { NearbyRestaurantsProvider } from '@/context/nearby-restaurants-context';
 import { SearchRadiusProvider } from '@/context/SearchRadiusContext';
 
-// Open on the tabs. Without this, expo-router 58 can start on the (auth) group.
 export const unstable_settings = { anchor: '(tabs)' };
 
 export default function RootLayout() {
@@ -25,9 +37,9 @@ export default function RootLayout() {
   return (
     <AuthProvider>
       <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-        {/* Search radius and origin, shared by the map and search screens. */}
+        {/* Share location coordinates and search radius between Map and Search. */}
         <SearchRadiusProvider>
-          {/* One nearby-restaurants request, shared by the map and search screens. */}
+          {/* Share nearby restaurant results to avoid duplicate requests. */}
           <NearbyRestaurantsProvider>
             <Stack>
               <Stack.Screen name="(tabs)" options={{ headerShown: false }} />

@@ -1,7 +1,16 @@
-// RESTAURANT CARD
-// TODO: Create a reusable restaurant list/card component.
-// Display the restaurant information needed by the UI.
-// Keep API calls out of this component.
+/**
+ * Restaurant Card
+ *
+ * Reusable component for displaying basic restaurant information,
+ * including name, rating, hours, address, and phone number.
+ *
+ * Uses a default restaurant image and the google-rating utility
+ * to display the supplied rating value.
+ *
+ * Restaurant data is provided through component props.
+ * This component handles presentation only and makes no API requests.
+ */
+
 import { ReactNode} from "react";
 import { StyleSheet, View , Text, Image} from "react-native";
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -17,11 +26,6 @@ interface restCardProps{
 }
 
 const defaultImg = require('@/assets/images/dinnerplateandfork.jpg')
-
-
-
-
-  
 
 export default function ResturantCard({ name,hours,number,address,value}: restCardProps) {
   return (

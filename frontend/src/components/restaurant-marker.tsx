@@ -1,18 +1,23 @@
-// RESTAURANT MARKER
-// TODO: Create the reusable map marker for a restaurant.
-// Use the restaurant data supplied by the map screen.
-// This component should contain presentation logic only.
+/**
+ * Restaurant Marker
+ *
+ * Displays a restaurant icon inside a circular container
+ * for use as a custom map marker.
+ *
+ * Currently uses a fixed icon, color, and position.
+ * This component handles presentation only and does
+ * not retrieve restaurant data or make API requests.
+ */
 
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { View, StyleSheet } from 'react-native';
 
-
-
-export default function RestaurantMarker(){
-    return(
-        <View style = {styles.container}>
-            <Ionicons style = {{textAlign: 'center', top: 5
-            }}name="restaurant-outline" size={20} color={'#E74c3c'}></Ionicons>
+export default function RestaurantMarker() {
+    return (
+        <View style={styles.container}>
+            <Ionicons style={{
+                textAlign: 'center', top: 5
+            }} name="restaurant-outline" size={20} color={'#E74c3c'}></Ionicons>
         </View>
     )
 };
@@ -28,5 +33,3 @@ const styles = StyleSheet.create({
         top: 8,
     }
 })
-
-

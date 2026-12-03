@@ -1,9 +1,25 @@
+/**
+ * Search Radius Context
+ *
+ * Shares the restaurant search radius and geographic origin between
+ * the Map and Search screens.
+ *
+ * Responsibilities:
+ * - Maintain a synchronized search radius, defaulting to 15 miles.
+ * - Validate radius changes against the 50-mile maximum.
+ * - Store GPS coordinates or the demonstration fallback location.
+ * - Prevent restaurant searches until a search origin is established.
+ *
+ * The nearby restaurants context uses these values to determine
+ * when and where restaurant searches should occur.
+ */
+
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
 import type { Coordinates } from '@/types/restaurant';
 
 export const DISTANCES = [2.5, 5, 10, 15, 25] as const;
 export const MAX_DISTANCE = 50;
-// Demo fallback matches the original Map screen if GPS permission is denied.
+// Demo fallback matches the original Map screen if GPS permission is denied. (UH Coordinates)
 export const FALLBACK_LOCATION: Coordinates = { latitude: 33.498621, longitude: -86.805014 };
 
 type SearchContextValue = {

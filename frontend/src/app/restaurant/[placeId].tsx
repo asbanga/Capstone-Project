@@ -1,20 +1,31 @@
-// RESTAURANT DETAIL SCREEN
-// Shows the selected restaurant and is the only place journal entries are edited.
-// The user picks Visited ('tried') or Interested ('want_to_try'), writes notes, and taps
-// Save: POST /journal for a new entry, PATCH /journal/{id} with only the changed fields
-// for an existing one. "Remove from journal" (after a confirmation) sends DELETE.
-// The existing entry, if any, comes from GET /journal (through useJournal), matched by
-// placeId, because nearby results don't fill in journal_status yet.
-//
-// The API contract does not define a single-restaurant GET endpoint.
-// The map screen passes the selected restaurant in; placeId alone can't be looked up.
+/**
+ * Restaurant Details Screen
+ *
+ * Displays a selected restaurant and manages its account-specific journal entry.
+ * The Map and Search screens supply restaurant details through route parameters;
+ * the backend does not expose an individual restaurant details endpoint.
+ * The Google Place ID identifies the restaurant for journal operations.
+ *
+ * Responsibilities:
+ * - Present restaurant information, including rating, image, address and distance.
+ * - Open a Maps search for the address or restaurant name, and a browser search
+ *   for the restaurant's website because the nearby API has no website URL.
+ * - Load the signed-in user's journal entry and edit its status and notes.
+ * - Create, partially update, or delete entries through the journal API.
+ * - Display a 5,000-character note counter without overlapping the note field.
+ * - Refresh shared journal data after saves and removals.
+ *
+ * Journal data comes from useJournal; the UI does not save edits until Save is
+ * pressed. Deletion requires confirmation, and journal status is optional until
+ * the user selects Visited or Interested.
+ */
 
 import { useMemo, useState } from 'react';
 import {
   Alert,
   Image,
   KeyboardAvoidingView,
-  Linking, // NEW: Open the browser and the device's mapping application.
+  Linking,
   Modal,
   Platform,
   Pressable,
@@ -122,7 +133,7 @@ export default function RestaurantScreen() {
       } else {
         await createJournalEntry({ place_id: placeId, name: restaurantName, status, notes });
       }
-      // Reloads this screen and any other screen showing the journal (My List).
+      // Reloads this screen and any other screen showing the journal.
       notifyJournalChanged();
     } catch (e) {
       setSaveError(errorMessage(e, 'Could not save.'));
@@ -138,7 +149,7 @@ export default function RestaurantScreen() {
       await deleteJournalEntry(id);
       setStatus(null);
       setNotes('');
-      // Reloads this screen and any other screen showing the journal (My List).
+      // Reloads this screen and any other screen showing the journal.
       notifyJournalChanged();
     } catch (e) {
       setSaveError(errorMessage(e, 'Could not remove.'));
@@ -168,7 +179,7 @@ export default function RestaurantScreen() {
   const distance = typeof params.distance === 'string' ? params.distance : '';
   const imageUrl = typeof params.imageUrl === 'string' ? params.imageUrl : '';
 
-  // NEW: The nearby API does not provide a website/menu URL yet.
+  // The nearby API does not provide a website/menu URL yet.
   // Search by restaurant name instead of inventing a link or an endpoint.
   const openWebsiteSearch = async () => {
     if (!restaurantName || restaurantName === 'Restaurant Name') {
@@ -185,7 +196,7 @@ export default function RestaurantScreen() {
     }
   };
 
-  // NEW: Use the address from the nearby API, falling back to the restaurant name.
+  // Use the address from the nearby API, falling back to the restaurant name.
   const openMaps = async () => {
     const destination = address.trim() || restaurantName;
     if (!destination || destination === 'Restaurant Name') {
@@ -201,7 +212,7 @@ export default function RestaurantScreen() {
     try {
       await Linking.openURL(url);
     } catch (error) {
-      // NEW: On Android, use a web Maps URL if no handler accepts geo: URLs.
+      // On Android, use a web Maps URL if no handler accepts geo: URLs.
       if (Platform.OS === 'android') {
         try {
           await Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${query}`);
@@ -233,7 +244,6 @@ export default function RestaurantScreen() {
           ]}
           keyboardShouldPersistTaps="handled"
         >
-          {/* Header: full-page route with back navigation to the originating screen. */}
           <View style={styles.header}>
             <Pressable
               onPress={() => router.back()}
@@ -256,7 +266,6 @@ export default function RestaurantScreen() {
             </Pressable>
           </View>
 
-          {/* Compact image/details row. The detail column distributes content evenly. */}
           <View style={styles.summaryRow}>
             <View style={styles.imageContainer}>
               {imageUrl ? (
@@ -279,10 +288,8 @@ export default function RestaurantScreen() {
             </View>
           </View>
 
-          {/* Address and website rows use matching compact heights and centered text. */}
           <View style={styles.contactCard}>
-            {/* CHANGED: Address opens Apple Maps (iOS) or the Android maps handler.
-                If the API address is empty, search for the restaurant name. */}
+            {/* If the API address is empty, search for the restaurant name. */}
             <Pressable
               style={styles.addressRow}
               onPress={() => void openMaps()}
@@ -299,8 +306,7 @@ export default function RestaurantScreen() {
               ) : null}
             </Pressable>
             <View style={styles.contactDivider} />
-            {/* CHANGED: No website field is in the current API contract.
-                Always open a browser search for the restaurant's name. */}
+
             <Pressable
               style={styles.websiteRow}
               onPress={() => void openWebsiteSearch()}
@@ -329,8 +335,7 @@ export default function RestaurantScreen() {
 
               <View style={styles.journalSection}>
                 <Text style={styles.sectionLabel}>Journal</Text>
-                {/* NEW: The counter has its own footer inside the bordered journal box.
-                    This guarantees that the notes cannot overlap the counter. */}
+
                 <View style={styles.journalInputContainer}>
                   <TextInput
                     value={notes}
@@ -344,7 +349,6 @@ export default function RestaurantScreen() {
                     maxLength={5000}
                     accessibilityLabel="Journal notes"
                   />
-                  {/* NEW: Live character count in the lower-right corner. */}
                   <Text
                     style={[
                       styles.characterCounter,
@@ -488,9 +492,6 @@ const styles = StyleSheet.create({
   imageContainer: {
     width: '40%',
     maxWidth: 155,
-    // A fixed height, not minHeight: the image's '100%' needs a definite height to fill.
-    // With only minHeight, iOS sizes the photo by its own proportions and a tall Google
-    // photo stretches this row (and the page) past the screen.
     height: 142,
     borderRadius: 7,
     overflow: 'hidden',
@@ -582,7 +583,7 @@ const styles = StyleSheet.create({
   websiteRow: {
     minHeight: 42,
     justifyContent: 'center',
-    alignItems: 'flex-start', 
+    alignItems: 'flex-start',
     paddingHorizontal: 10,
     paddingVertical: 5,
   },

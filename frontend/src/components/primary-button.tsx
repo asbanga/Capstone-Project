@@ -1,4 +1,13 @@
-// src/components/primary-button.tsx
+/**
+ * Primary Button
+ *
+ * Reusable, theme-aware button for primary application actions.
+ *
+ * Supports disabled and loading states, displays a progress indicator
+ * during operations, and provides accessibility status information.
+ * Colors are supplied by the application's theme.
+ */
+
 import { ActivityIndicator, Pressable, StyleSheet } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';

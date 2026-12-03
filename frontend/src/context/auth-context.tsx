@@ -1,12 +1,22 @@
-// AUTH CONTEXT
-// App-wide authentication state: the logged-in user, plus register, login, and
-// logout actions. Screens read it with useAuth().
-//
-// Uses the functions from src/api/auth.ts.
-// Stores/retrieves the access token using src/utils/storage.ts.
-//
-// Keep authentication state here rather than duplicating it across screens.
-// The provider wraps the app in src/app/_layout.tsx.
+/**
+ * Authentication Context
+ *
+ * Manages authentication state and user sessions across the application.
+ * Provides registration, login, logout, and session restoration through
+ * the useAuth hook.
+ *
+ * Responsibilities:
+ * - Authenticate users through the backend authentication API.
+ * - Store and restore user information and access tokens.
+ * - Clear session data when the user logs out.
+ * - Automatically log out users when authenticated requests return HTTP 401.
+ * - Expose authentication state and actions to application screens.
+ *
+ * AuthProvider wraps the application in src/app/_layout.tsx.
+ * Persistent storage is handled by src/utils/storage.ts, while
+ * network requests are delegated to the authentication API.
+ */
+
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useState } from 'react';
 
 import { login as apiLogin, register as apiRegister } from '@/api/auth';

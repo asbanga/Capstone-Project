@@ -1,10 +1,22 @@
-// MAP SCREEN
-// Responsibilities:
-// - Request the user's location using src/utils/location.ts.
-// - Call GET /restaurants/nearby.
-// - Display restaurant results on a map.
-// - Use RestaurantMarker and/or RestaurantCard as needed.
-// - Pass the selected restaurant to restaurant/[placeId].
+/**
+ * Map Screen
+ *
+ * Displays nearby restaurants on an interactive map and provides navigation
+ * to restaurant details, Search, and the profile modal.
+ *
+ * Responsibilities:
+ * - Obtain foreground location permission and store the search origin in
+ *   SearchRadiusContext, using fallback coordinates for the demo when needed.
+ * - Render nearby restaurants supplied by useNearby, filtered to the shared
+ *   search radius and capped to limit the number of visible map markers.
+ * - Color markers by journal status and navigate with the selected restaurant's
+ *   existing data because the API has no single-restaurant detail endpoint.
+ * - Recenter the map after location changes, permission updates, or radius
+ *   changes, and provide preset and custom distance controls.
+ *
+ * Nearby data comes from either the demo source or GET /restaurants/nearby,
+ * depending on the application's data-source configuration.
+ */
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 
@@ -35,12 +47,7 @@ import ProfileModal from '@/components/profile-modal';
 import { DISTANCES, MAX_DISTANCE, FALLBACK_LOCATION, useSearchRadius } from '@/context/SearchRadiusContext';
 import { STATUS_COLORS } from '@/utils/journal-groups';
 
-// Pins match the journal's status colors (blue Visited, yellow Interested); red = not saved.
 const NOT_IN_JOURNAL_PIN = '#ef4444';
-
-// --------------------------------------------------
-// MAP SCREEN
-// --------------------------------------------------
 
 export default function MapScreen() {
   const {
@@ -59,7 +66,6 @@ export default function MapScreen() {
 
   const [hasLocationPermission, setHasLocationPermission] = useState(false);
   const [locationReady, setLocationReady] = useState(false);
-
 
   const mapRef = useRef<MapView>(null);
 
@@ -105,7 +111,7 @@ export default function MapScreen() {
           });
           setLocationReady(true);
         } else {
-          // No permission: search around the fallback location instead of waiting forever.
+          // Continue the demo with fallback coordinates when permission is denied.
           fallBackToDefaultLocation();
         }
       } catch (error) {
@@ -138,11 +144,9 @@ export default function MapScreen() {
     if (locationReady) animateMapTo(userLocation);
   }, [locationReady, userLocation, distance]);
 
-
   const recenterMap = async () => {
     try {
-      // NEW: Check current permissions each time.
-      // Do not rely on the previous hasLocationPermission state.
+      // Recheck permissions because they may have changed in Profile or device Settings.
       const [permission, servicesEnabled] = await Promise.all([
         Location.getForegroundPermissionsAsync(),
         Location.hasServicesEnabledAsync(),
@@ -151,11 +155,10 @@ export default function MapScreen() {
       const gpsAvailable =
         permission.granted && servicesEnabled;
 
-      // CHANGED: Update the MapView's location permission state.
       setHasLocationPermission(gpsAvailable);
 
       if (!gpsAvailable) {
-        // CHANGED: Preserve demo fallback behavior.
+        // Continue displaying demo results when GPS is unavailable.
         fallBackToDefaultLocation();
         setLocationReady(true);
 
@@ -163,7 +166,6 @@ export default function MapScreen() {
         return;
       }
 
-      // CHANGED: Retrieve GPS after confirming permissions.
       const current = await Location.getCurrentPositionAsync({
         accuracy: Location.Accuracy.Balanced,
       });
@@ -173,47 +175,45 @@ export default function MapScreen() {
         longitude: current.coords.longitude,
       };
 
-      // Update shared coordinates used by Map and Search.
+      // Update the shared origin so Search also uses the new location.
       setUserLocation(center);
       setLocationReady(true);
 
-      // Recenter while preserving the selected search radius.
       animateMapTo(center);
     } catch (error) {
       console.warn('Unable to refresh location:', error);
 
-      // CHANGED: Keep the demo functional when GPS fails.
+      // Fall back to demo coordinates if GPS retrieval fails.
       fallBackToDefaultLocation();
       setLocationReady(true);
       animateMapTo(FALLBACK_LOCATION);
     }
   };
 
+  const appState = useRef(AppState.currentState);
 
-const appState = useRef(AppState.currentState);
+  useEffect(() => {
+    const subscription = AppState.addEventListener(
+      'change',
+      (nextState) => {
+        const wasAway =
+          appState.current === 'background' ||
+          appState.current === 'inactive';
 
-useEffect(() => {
-  const subscription = AppState.addEventListener(
-    'change',
-    (nextState) => {
-      const wasAway =
-        appState.current === 'background' ||
-        appState.current === 'inactive';
+        if (wasAway && nextState === 'active') {
+          void recenterMap();
+        }
 
-      if (wasAway && nextState === 'active') {
-        void recenterMap();
+        appState.current = nextState;
       }
+    );
 
-      appState.current = nextState;
-    }
-  );
+    return () => {
+      subscription.remove();
+    };
+  }, [recenterMap]);
 
-  return () => {
-    subscription.remove();
-  };
-}, [recenterMap]);
-
-  // Apply a custom radius.
+  // Reject invalid custom distances before updating the shared radius.
   const applyCustomDistance = () => {
     const enteredDistance = Number(customDistanceText);
 
@@ -235,7 +235,6 @@ useEffect(() => {
 
   return (
     <View style={styles.container}>
-      {/* MAP */}
 
       <MapView
         ref={mapRef}
@@ -255,7 +254,6 @@ useEffect(() => {
         rotateEnabled
         pitchEnabled
       >
-        {/* RESTAURANT MARKERS */}
 
         {visiblePlaces.map((place) => (
           <Marker
@@ -268,7 +266,6 @@ useEffect(() => {
             title={place.name}
             description={describeRestaurant(place)}
             pinColor={place.journal_status ? STATUS_COLORS[place.journal_status] : NOT_IN_JOURNAL_PIN}
-            // CHANGED: Open the same detail route as list results.
             onPress={() => router.push({ pathname: '/restaurant/[placeId]', params: restaurantRouteParams(place) })}
           />
         ))}
@@ -280,17 +277,13 @@ useEffect(() => {
         accessibilityRole="button"
         accessibilityLabel="Recenter map on your location and search radius"
       >
-        {/* CHANGED: Use a properly centered vector icon. */}
         <Ionicons name="locate-outline" size={30} color="#42baff" />
       </Pressable>
-
-      {/* SEARCH AND PROFILE CONTROLS */}
 
       <View style={[styles.topBar, { top: insets.top + 8 }]}>
         <Pressable
           style={styles.search}
           onPress={() => {
-            // CHANGED: Dedicated search page.
             router.push('/search');
           }}
           accessibilityRole="button"
@@ -319,8 +312,6 @@ useEffect(() => {
         }}
       />
 
-      {/* SEARCH RADIUS DROPDOWN */}
-
       <View style={[styles.distanceContainer, { top: insets.top + 56 }]}>
         <Pressable
           style={styles.distanceButton}
@@ -335,7 +326,6 @@ useEffect(() => {
         </Pressable>
       </View>
 
-      {/* LOADING / ERROR STATUS (real data only; demo data loads instantly) */}
 
       {(loading || error) && (
         <View
@@ -347,8 +337,6 @@ useEffect(() => {
           </Text>
         </View>
       )}
-
-      {/* DISTANCE MENU */}
 
       <Modal
         visible={distanceMenuVisible}
@@ -396,8 +384,6 @@ useEffect(() => {
               )}
             />
 
-            {/* CUSTOM DISTANCE OPTION */}
-
             <Pressable
               style={styles.distanceOption}
               onPress={() => {
@@ -412,8 +398,6 @@ useEffect(() => {
           </View>
         </Pressable>
       </Modal>
-
-      {/* CUSTOM DISTANCE INPUT */}
 
       <Modal
         visible={customModalVisible}
@@ -477,17 +461,11 @@ useEffect(() => {
   );
 }
 
-// --------------------------------------------------
-// STYLES
-// --------------------------------------------------
-
 const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#111111',
   },
-
-  // Top controls
 
   topBar: {
     position: 'absolute',
@@ -556,8 +534,6 @@ const styles = StyleSheet.create({
     lineHeight: 32,
   },
 
-  // Distance selector
-
   distanceContainer: {
     position: 'absolute',
     left: 12,
@@ -606,8 +582,6 @@ const styles = StyleSheet.create({
     color: '#ffffff',
     fontSize: 12,
   },
-
-  // Distance modal
 
   modalBackdrop: {
     flex: 1,
@@ -664,8 +638,6 @@ const styles = StyleSheet.create({
     color: '#aaaaaa',
     fontSize: 20,
   },
-
-  // Custom distance modal
 
   customModalBackdrop: {
     flex: 1,

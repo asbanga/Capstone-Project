@@ -1,12 +1,22 @@
-// NEARBY RESTAURANTS (shared)
-// One GET /restaurants/nearby result for the whole app. Map and Search both read it with
-// useNearby(), so opening Search doesn't repeat the map's request (each one costs a
-// Google call). Must sit inside SearchRadiusProvider, which supplies the origin and radius,
-// and AuthProvider, which useJournal needs.
-//
-// Each restaurant's journal_status comes from the signed-in user's journal (GET /journal),
-// because the nearby endpoint doesn't fill it in yet. useJournal reloads whenever an entry
-// is saved or removed, so pin colors and the Search status filter stay current.
+/**
+ * Nearby Restaurants Context
+ *
+ * Shares nearby restaurant results between the Map and Search screens,
+ * preventing duplicate requests to the Google Places-backed API.
+ *
+ * Responsibilities:
+ * - Retrieve restaurants using the shared location and search radius.
+ * - Wait until the user's location or fallback coordinates are available.
+ * - Combine restaurant results with account-specific journal statuses.
+ * - Expose restaurant data, loading state, and errors through useNearby().
+ *
+ * Requires SearchRadiusProvider for location data and AuthProvider
+ * for journal authentication. Both are configured in app/_layout.tsx.
+ *
+ * Journal statuses are currently populated using GET /journal because
+ * the nearby restaurant endpoint does not yet provide them directly.
+ */
+
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
 
 import { useSearchRadius } from '@/context/SearchRadiusContext';

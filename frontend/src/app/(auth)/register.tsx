@@ -1,4 +1,25 @@
-// src/app/(auth)/register.tsx
+/**
+ * Registration Screen
+ *
+ * Connects the account registration form to the application's
+ * authentication system and manages the registration process.
+ *
+ * Responsibilities:
+ * - Display the reusable RegisterForm component.
+ * - Submit email, password, and display name through AuthContext.
+ * - Track loading and error states during account creation.
+ * - Navigate to the main application after successful registration.
+ * - Provide navigation back to the login screen.
+ *
+ * AuthContext handles account creation and session management,
+ * while RegisterForm handles input validation and presentation.
+ *
+ * Successful registration also authenticates the new user.
+ * Because the application does not currently use protected
+ * routes for automatic redirection, this screen explicitly
+ * navigates to the Map tab after registration.
+ */
+
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 

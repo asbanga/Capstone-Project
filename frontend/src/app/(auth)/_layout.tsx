@@ -1,3 +1,25 @@
+/**
+ * Authentication Layout
+ *
+ * Configures the navigation stack and visual appearance of the
+ * login and registration screens.
+ *
+ * Responsibilities:
+ * - Apply a consistent dark theme to authentication screens,
+ *   regardless of the device's system appearance.
+ * - Configure shared header and background styling.
+ * - Provide navigation between authentication screens
+ *   and the main application.
+ * - Ensure the back button has a valid destination even
+ *   when the registration screen has no navigation history.
+ *
+ * AppThemeOverride ensures custom application components use
+ * the dark color scheme, while ThemeProvider applies Expo
+ * Router's dark navigation theme.
+ *
+ * Authentication forms and user session management are handled
+ * by their respective components and AuthContext.
+ */
 
 import {
   DarkTheme,
@@ -17,6 +39,8 @@ import { AppThemeOverride } from '@/hooks/use-theme';
 export default function AuthLayout() {
   const router = useRouter();
 
+  // Login returns to the main application, while registration
+  // returns to the previous screen or falls back to login.
   const renderBackButton = (screen: 'login' | 'register') => (
     <Pressable
       style={styles.backButton}

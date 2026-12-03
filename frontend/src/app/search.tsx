@@ -1,3 +1,26 @@
+/**
+ * Restaurant Search Screen
+ *
+ * Provides a list-based alternative to the Map screen for discovering
+ * nearby restaurants and navigating to their details.
+ *
+ * Responsibilities:
+ * - Display nearby restaurants provided by the shared useNearby context.
+ * - Filter results by restaurant name, category, distance, and journal status.
+ * - Synchronize the search radius with the Map screen through SearchRadiusContext.
+ * - Support preset and custom search distances up to 50 miles.
+ * - Track recently selected restaurants within the current screen session.
+ * - Display loading, error, empty-result, and mock-data states.
+ * - Navigate to restaurant details using the selected restaurant's Place ID.
+ *
+ * The Map and Search screens share restaurant data, so opening Search does
+ * not trigger a separate request. Journal statuses are associated with
+ * the signed-in user's saved entries when available.
+ *
+ * Recent history is maintained in local component state and is not
+ * persisted across screen remounts or application restarts.
+ */
+
 import { useMemo, useState } from 'react';
 import {
   Alert, FlatList, KeyboardAvoidingView, Modal, Platform, Pressable,
@@ -11,7 +34,6 @@ import { restaurantRouteParams } from '@/services/restaurant-source';
 import type { RestaurantView } from '@/types/restaurant';
 import { DISTANCES, MAX_DISTANCE, useSearchRadius } from '@/context/SearchRadiusContext';
 
-// CHANGED: The Map and Search dropdowns read/write the same radius context.
 type StatusFilter = 'all' | 'visited' | 'unvisited' | 'interested';
 const STATUSES: { label: string; value: StatusFilter }[] = [
   { label: 'All (Default)', value: 'all' },
@@ -24,7 +46,6 @@ export default function SearchScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { distance, setDistance } = useSearchRadius();
-  // The map's result, shared: opening Search doesn't make another request.
   const { restaurants, loading, error } = useNearby();
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState<StatusFilter>('all');
@@ -33,17 +54,20 @@ export default function SearchScreen() {
   const [customText, setCustomText] = useState(String(distance));
   const [recentIds, setRecentIds] = useState<string[]>([]);
 
-  // The same shared results drive the map pins and these rows; journal_status comes from
-  // the signed-in user's journal (see nearby-restaurants-context.tsx).
+  // Apply all active filters and sort matching restaurants by proximity.
+  // Journal status values determine whether a restaurant is considered
+  // visited, interested, or unvisited.
   const matches = useMemo(() => restaurants.filter(restaurant =>
     restaurant.distance_miles <= distance &&
     (status === 'all' || (status === 'visited' ? restaurant.journal_status === 'tried' :
       status === 'interested' ? restaurant.journal_status === 'want_to_try' :
-      restaurant.journal_status === null)) &&
+        restaurant.journal_status === null)) &&
     (restaurant.name.toLowerCase().includes(query.trim().toLowerCase()) ||
-     (restaurant.category ?? '').toLowerCase().includes(query.trim().toLowerCase()))
-  ).sort((a,b) => a.distance_miles - b.distance_miles), [restaurants, distance, status, query]);
+      (restaurant.category ?? '').toLowerCase().includes(query.trim().toLowerCase()))
+  ).sort((a, b) => a.distance_miles - b.distance_miles), [restaurants, distance, status, query]);
 
+  // Show recently selected restaurants separately when they still match
+  // the active filters. All remaining matches appear in search results.
   const history = recentIds.map(id => matches.find(r => r.place_id === id)).filter((r): r is RestaurantView => Boolean(r));
   const other = matches.filter(r => !recentIds.includes(r.place_id));
 
@@ -123,7 +147,6 @@ export default function SearchScreen() {
         )}
       </ScrollView>
 
-      {/* CHANGED: Two separate dropdown menus; distance updates the Map immediately. */}
       <Modal visible={menu !== null} transparent animationType="fade" onRequestClose={() => setMenu(null)}>
         <Pressable style={styles.backdrop} onPress={() => setMenu(null)}>
           <View style={[styles.menu, { marginTop: insets.top + 110 }]}>
@@ -170,20 +193,26 @@ const styles = StyleSheet.create({
   header: { paddingHorizontal: 12, paddingBottom: 12, flexDirection: 'row', alignItems: 'center', gap: 10 },
   backButton: { width: 28, alignItems: 'center', justifyContent: 'center' },
   backText: { color: '#fff', fontSize: 36, lineHeight: 40 },
-  searchBox: { flex: 1, height: 44, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, gap: 8,
-    borderColor: '#777', borderWidth: 1, backgroundColor: '#191919', borderRadius: 6 },
+  searchBox: {
+    flex: 1, height: 44, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, gap: 8,
+    borderColor: '#777', borderWidth: 1, backgroundColor: '#191919', borderRadius: 6
+  },
   searchSymbol: { color: '#42baff', fontSize: 24 },
   searchInput: { color: '#fff', flex: 1, fontSize: 15, paddingVertical: 4 },
   clear: { color: '#ddd', fontSize: 24 },
   filters: { flexDirection: 'row', paddingHorizontal: 14, paddingBottom: 12, gap: 10 },
-  filterButton: { flex: 1, minHeight: 39, borderColor: '#666', borderWidth: 1, backgroundColor: '#242424', borderRadius: 6,
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 10, gap: 4 },
+  filterButton: {
+    flex: 1, minHeight: 39, borderColor: '#666', borderWidth: 1, backgroundColor: '#242424', borderRadius: 6,
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 10, gap: 4
+  },
   filterText: { color: '#fff', fontSize: 13, flexShrink: 1 },
   chevron: { color: '#fff', fontSize: 14 },
   scroll: { flex: 1 }, scrollContent: { paddingHorizontal: 15 },
   sectionLabel: { color: '#9ca3af', fontSize: 11, letterSpacing: 1.3, fontWeight: '700', marginTop: 17, marginBottom: 7 },
-  result: { paddingHorizontal: 8, paddingVertical: 15, flexDirection: 'row', alignItems: 'center', gap: 8,
-    borderBottomColor: '#353535', borderBottomWidth: StyleSheet.hairlineWidth },
+  result: {
+    paddingHorizontal: 8, paddingVertical: 15, flexDirection: 'row', alignItems: 'center', gap: 8,
+    borderBottomColor: '#353535', borderBottomWidth: StyleSheet.hairlineWidth
+  },
   resultLeft: { flex: 1, gap: 4 }, resultName: { color: '#fff', fontSize: 17, fontWeight: '600' },
   resultSubtitle: { color: '#a7a7a7', fontSize: 12 },
   resultDistance: { color: '#e6e6e6', fontSize: 13, fontWeight: '500' },
@@ -191,18 +220,24 @@ const styles = StyleSheet.create({
   empty: { color: '#9a9a9a', fontSize: 14, textAlign: 'center', paddingTop: 30 },
   demoFootnote: { color: '#717171', fontSize: 11, textAlign: 'center', paddingTop: 30 },
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)' },
-  menu: { marginHorizontal: 15, backgroundColor: '#202020', borderColor: '#555', borderWidth: 1, borderRadius: 8,
-    padding: 8, maxHeight: '75%' },
+  menu: {
+    marginHorizontal: 15, backgroundColor: '#202020', borderColor: '#555', borderWidth: 1, borderRadius: 8,
+    padding: 8, maxHeight: '75%'
+  },
   menuTitle: { color: '#aaa', padding: 10, fontSize: 12 },
-  menuItem: { minHeight: 43, paddingHorizontal: 10, paddingVertical: 10, borderRadius: 5,
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  menuItem: {
+    minHeight: 43, paddingHorizontal: 10, paddingVertical: 10, borderRadius: 5,
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between'
+  },
   menuSelected: { backgroundColor: '#303b43' }, menuText: { color: '#fff', fontSize: 14 }, activeText: { color: '#42baff' },
   customBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.65)', justifyContent: 'center', padding: 24 },
   customCard: { backgroundColor: '#202020', borderRadius: 10, borderColor: '#555', borderWidth: 1, padding: 20 },
   customTitle: { color: '#fff', fontSize: 18, fontWeight: '600', marginBottom: 8 },
   customDescription: { color: '#aaa', fontSize: 13, marginBottom: 18 },
-  customInput: { color: '#fff', fontSize: 16, borderColor: '#666', borderWidth: 1, borderRadius: 6,
-    paddingHorizontal: 12, paddingVertical: 10, backgroundColor: '#151515' },
+  customInput: {
+    color: '#fff', fontSize: 16, borderColor: '#666', borderWidth: 1, borderRadius: 6,
+    paddingHorizontal: 12, paddingVertical: 10, backgroundColor: '#151515'
+  },
   customActions: { marginTop: 18, flexDirection: 'row', justifyContent: 'flex-end', gap: 10 },
   cancelButton: { borderColor: '#666', borderWidth: 1, borderRadius: 5, paddingHorizontal: 15, paddingVertical: 10 },
   cancelText: { color: '#ddd' }, applyButton: { backgroundColor: '#287eae', borderRadius: 5, paddingHorizontal: 20, paddingVertical: 10 },

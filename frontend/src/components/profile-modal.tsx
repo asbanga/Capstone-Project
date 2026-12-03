@@ -1,3 +1,21 @@
+/**
+ * Profile Modal
+ *
+ * Displays account information, authentication controls, and device
+ * location-service status in a modal accessible from the Map screen.
+ *
+ * Responsibilities:
+ * - Show the signed-in user's email and provide a sign-out action.
+ * - Offer login and registration navigation when signed out.
+ * - Check foreground location permissions and device GPS availability.
+ * - Request location access or direct users to device settings.
+ * - Refresh location status when the modal opens or the app resumes.
+ * - Notify the Map screen when location permission is granted.
+ *
+ * Authentication state is managed by AuthContext. Location permissions
+ * are handled through Expo Location, while the parent Map screen
+ * is responsible for retrieving coordinates and refreshing the map.
+ */
 
 import React, { useCallback, useEffect, useState } from 'react';
 
@@ -39,21 +57,18 @@ export default function ProfileModal({
   const insets = useSafeAreaInsets();
   const { user, logout } = useAuth();
 
-  // NEW: Track location permission and service availability.
   const [locationStatus, setLocationStatus] =
     useState<LocationStatus>('checking');
 
   const [canAskAgain, setCanAskAgain] = useState(true);
   const [requestingLocation, setRequestingLocation] = useState(false);
 
-  // Existing navigation.
   const go = (path: '/login' | '/register') => {
     onClose();
     router.push(path);
   };
 
-  // Check whether location services are available
-  // and whether the app has foreground location permission.
+  // Location is available only when both device services and app permission are enabled.
   const checkLocation = useCallback(async () => {
     try {
       const [permission, servicesEnabled] = await Promise.all([
@@ -76,8 +91,7 @@ export default function ProfileModal({
     }
   }, []);
 
-  // Check status when the profile opens.
-  // Refresh again when returning from device Settings.
+  // Recheck permission when the modal opens or the app returns from Settings.
   useEffect(() => {
     if (!visible) return;
 
@@ -108,17 +122,17 @@ export default function ProfileModal({
         locationStatus === 'services-disabled' ||
         !canAskAgain
       ) {
-        // Permission blocked or device location services off.
+        // Open device settings when permission cannot be requested directly.
         await Linking.openSettings();
         return;
       }
 
-      // CHANGED: Notify Map after successful permission approval.
       const permission =
         await Location.requestForegroundPermissionsAsync();
 
       await checkLocation();
 
+      // The parent Map screen refreshes GPS coordinates after permission is granted.
       if (
         permission.granted &&
         (await Location.hasServicesEnabledAsync())

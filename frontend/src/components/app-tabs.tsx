@@ -1,3 +1,13 @@
+/**
+ * Custom Tab Navigation
+ *
+ * Provides floating navigation between the Map and Journal screens.
+ * Uses Expo Router's headless tab components to render the active screen
+ * and manage tab selection.
+ *
+ * TabButton displays the active or inactive icon and label.
+ * Safe-area insets position the navigation bar above system controls.
+ */
 
 import React, { forwardRef } from 'react';
 import {
@@ -9,7 +19,6 @@ import {
 
 import { Ionicons } from '@expo/vector-icons';
 
-// CHANGED: Use Expo Router's dedicated custom tabs.
 import {
   Tabs,
   TabList,
@@ -25,8 +34,6 @@ const TAB_BORDER = '#777777';
 const ACTIVE_COLOR = '#42baff';
 const INACTIVE_COLOR = '#bcbcbc';
 
-// NEW: Custom button receives its selected state
-// automatically from Expo Router.
 type TabButtonProps = TabTriggerSlotProps & {
   label: string;
   activeIcon: keyof typeof Ionicons.glyphMap;
@@ -79,10 +86,8 @@ export default function AppTabs() {
 
   return (
     <Tabs>
-      {/* CHANGED: Render the active Map or Journal page. */}
       <TabSlot />
 
-      {/* CHANGED: Floating, centered tab navigation. */}
       <TabList
         style={[
           styles.floatingBar,
@@ -113,7 +118,6 @@ const styles = StyleSheet.create({
   floatingBar: {
     position: 'absolute',
 
-    // CHANGED: Center within the parent layout.
     alignSelf: 'center',
 
     width: 220,
