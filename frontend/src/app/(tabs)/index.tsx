@@ -216,7 +216,7 @@ export default function MapScreen() {
       </MapView>
 
       <Pressable
-  style={[styles.recenterButton, { bottom: insets.bottom + 24 }]}
+  style={[styles.recenterButton, { bottom: insets.bottom + 21 }]}
   onPress={() => void recenterMap()}
   accessibilityRole="button"
   accessibilityLabel="Recenter map on your location and search radius"
