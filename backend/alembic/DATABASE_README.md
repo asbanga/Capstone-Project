@@ -114,9 +114,9 @@ After pulling new code, run `uv run alembic upgrade head` in case a teammate add
 **`Could not parse SQLAlchemy URL from given URL string`**
 The app's `DATABASE_URL` is empty or malformed. Check that `.env` exists in `backend/` and contains `DATABASE_URL` (copying it from `.env.example` is the usual fix). To see what the app loads:
 ```powershell
-uv run python -c "from app.config import settings; print(repr(settings.database_url))"
+uv run python -c "from app.config import settings; print(repr(settings.database_url.get_secret_value()))"
 ```
-If this prints `''`, the value is not being read. If the password contains `@`, `#`, `/`, or `%`, percent-encode it or use a simpler password for local development.
+This prints the full URL, including the password, so run it only for your local database. If it prints `''`, the value is not being read. If the password contains `@`, `#`, `/`, or `%`, percent-encode it or use a simpler password for local development.
 
 **A command hangs with no output**
 The database container is probably not running or Docker Desktop is closed. Press Ctrl+C, start Docker Desktop, run `docker compose up -d`, and try again.

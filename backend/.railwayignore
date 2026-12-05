@@ -1,0 +1,8 @@
+# Files `railway up` never uploads. Secrets belong in Railway's Variables tab, not here.
+.env
+.env.*
+!.env.example
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/

@@ -59,7 +59,9 @@ def normalize_email(email: str) -> str:
 def create_access_token(user_id: str) -> str: 
     expires = datetime.now(timezone.utc) + timedelta(hours=ACCESS_TOKEN_HOURS)
     return jwt.encode(
-        {"sub": user_id, "exp": expires}, settings.jwt_secret, algorithm=ALGORITHM
+        {"sub": user_id, "exp": expires},
+        settings.jwt_secret.get_secret_value(),
+        algorithm=ALGORITHM,
     )
 
 
@@ -83,7 +85,9 @@ def get_current_user( #stops needing lines of code checking tokens everywhere
     if creds is None:
         raise unauthorized #no auth header means no access
     try:
-        payload = jwt.decode(creds.credentials, settings.jwt_secret, algorithms=[ALGORITHM])
+        payload = jwt.decode(
+            creds.credentials, settings.jwt_secret.get_secret_value(), algorithms=[ALGORITHM]
+        )
     except jwt.PyJWTError:  # bad signature, malformed, or expired
         raise unauthorized
     user = session.get(User, payload.get("sub"))
